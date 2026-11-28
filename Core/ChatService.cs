@@ -282,6 +282,8 @@ namespace OpenChatter2._0.Core
                 var item = history[i];
                 bool last = i == history.Count - 1;
                 string content = last && replaceLast != null ? replaceLast : item.Content ?? "";
+                if (content.Length == 0 && item.Role == "assistant")
+                    content = "(tidak ada jawaban)";
 
                 // Hanya gambar paling baru yang dikirim ulang; gambar memakan banyak konteks.
                 bool sendImage = item.Image != null && engine.HasVision && !imageUsed;

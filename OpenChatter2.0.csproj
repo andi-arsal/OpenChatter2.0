@@ -33,6 +33,7 @@
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Debug|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
     <DebugSymbols>true</DebugSymbols>
     <DebugType>full</DebugType>
     <Optimize>false</Optimize>
@@ -43,6 +44,7 @@
   </PropertyGroup>
   <PropertyGroup Condition=" '$(Configuration)|$(Platform)' == 'Release|AnyCPU' ">
     <PlatformTarget>AnyCPU</PlatformTarget>
+    <Prefer32Bit>false</Prefer32Bit>
     <DebugType>pdbonly</DebugType>
     <Optimize>true</Optimize>
     <OutputPath>bin\Release\</OutputPath>
@@ -75,21 +77,30 @@
   <ItemGroup>
     <Reference Include="MetroFramework">
       <HintPath>packages\MetroModernUI.1.4.0\lib\net\MetroFramework.dll</HintPath>
-    </Reference>
-    <Reference Include="MetroFramework.Design">
-      <HintPath>packages\MetroModernUI.1.4.0\lib\net\MetroFramework.Design.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="MetroFramework.Fonts">
       <HintPath>packages\MetroModernUI.1.4.0\lib\net\MetroFramework.Fonts.dll</HintPath>
+      <Private>False</Private>
     </Reference>
-    <Reference Include="Newtonsoft.Json, Version=13.0.0.0, Culture=neutral, PublicKeyToken=30ad4fe6b2a6aeed, processorArchitecture=MSIL">
+    <Reference Include="Microsoft.Web.WebView2.Core">
+      <HintPath>packages\Microsoft.Web.WebView2.1.0.3967.48\lib\net462\Microsoft.Web.WebView2.Core.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Microsoft.Web.WebView2.WinForms">
+      <HintPath>packages\Microsoft.Web.WebView2.1.0.3967.48\lib\net462\Microsoft.Web.WebView2.WinForms.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
+    <Reference Include="Newtonsoft.Json">
       <HintPath>packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll</HintPath>
+      <Private>False</Private>
     </Reference>
     <Reference Include="System" />
     <Reference Include="System.Core" />
     <Reference Include="System.Xml.Linq" />
     <Reference Include="System.Data.DataSetExtensions" />
     <Reference Include="Microsoft.CSharp" />
+    <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="System.Data" />
     <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
@@ -103,33 +114,71 @@
     <Compile Include="MainForm.cs">
       <SubType>Form</SubType>
     </Compile>
-    <Compile Include="ModelManagerForm.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="Form2-About.cs">
-      <SubType>Form</SubType>
-    </Compile>
-    <Compile Include="settings.cs">
-      <SubType>Form</SubType>
-    </Compile>
     <Compile Include="Program.cs" />
     <Compile Include="Properties\AssemblyInfo.cs" />
+    <Compile Include="Host\AppController.cs" />
+    <Compile Include="Host\EmbeddedLibraries.cs" />
+    <Compile Include="Host\MetroDpi.cs" />
     <Compile Include="Core\AppSettings.cs" />
-    <Compile Include="Core\ChatHistory.cs" />
     <Compile Include="Core\ChatService.cs" />
+    <Compile Include="Core\ChatStore.cs" />
     <Compile Include="Core\Downloader.cs" />
     <Compile Include="Core\GoogleSearch.cs" />
     <Compile Include="Core\HuggingFace.cs" />
     <Compile Include="Core\LlamaEngine.cs" />
     <Compile Include="Core\SearchRouter.cs" />
-    <Compile Include="UI\ChatView.cs" />
-    <Compile Include="UI\Dpi.cs" />
-    <Compile Include="UI\MetroDialog.cs" />
-    <Compile Include="UI\Markdown.cs" />
-    <Compile Include="UI\MessageBubble.cs" />
-    <Compile Include="UI\UiKit.cs" />
+    <!-- Halaman web, disajikan dari dalam exe -->
+    <EmbeddedResource Include="Web\index.html">
+      <LogicalName>web/index.html</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\app.css">
+      <LogicalName>web/app.css</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\app.js">
+      <LogicalName>web/app.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\vendor\marked.js">
+      <LogicalName>web/vendor/marked.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\vendor\purify.min.js">
+      <LogicalName>web/vendor/purify.min.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\vendor\highlight.min.js">
+      <LogicalName>web/vendor/highlight.min.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\vendor\github-dark.min.css">
+      <LogicalName>web/vendor/github-dark.min.css</LogicalName>
+    </EmbeddedResource>
     <EmbeddedResource Include="Resources\ai.jpeg">
-      <LogicalName>OpenChatter.ai.jpeg</LogicalName>
+      <LogicalName>web/ai.jpeg</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Resources\Pi7_Tool_Pi7_Tool_arsal.jpg">
+      <LogicalName>web/author.jpg</LogicalName>
+    </EmbeddedResource>
+    <!-- DLL ditanam agar hasil build cukup satu exe -->
+    <EmbeddedResource Include="packages\MetroModernUI.1.4.0\lib\net\MetroFramework.dll">
+      <LogicalName>lib/MetroFramework.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\MetroModernUI.1.4.0\lib\net\MetroFramework.Fonts.dll">
+      <LogicalName>lib/MetroFramework.Fonts.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\lib\net462\Microsoft.Web.WebView2.Core.dll">
+      <LogicalName>lib/Microsoft.Web.WebView2.Core.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\lib\net462\Microsoft.Web.WebView2.WinForms.dll">
+      <LogicalName>lib/Microsoft.Web.WebView2.WinForms.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll">
+      <LogicalName>lib/Newtonsoft.Json.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\runtimes\win-x86\native\WebView2Loader.dll">
+      <LogicalName>native/x86/WebView2Loader.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\runtimes\win-x64\native\WebView2Loader.dll">
+      <LogicalName>native/x64/WebView2Loader.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\runtimes\win-arm64\native\WebView2Loader.dll">
+      <LogicalName>native/arm64/WebView2Loader.dll</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Properties\Resources.resx">
       <Generator>ResXFileCodeGenerator</Generator>

@@ -1,9 +1,10 @@
 ﻿using System;
 using System.Net;
+using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
-using OpenChatter2._0.UI;
+using OpenChatter2._0.Host;
 
 namespace OpenChatter2._0
 {
@@ -13,10 +14,9 @@ namespace OpenChatter2._0
         [STAThread]
         static void Main()
         {
-            // Harus paling awal, sebelum jendela apa pun dibuat (termasuk MessageBox),
-            // agar Windows tidak meregangkan tampilan sehingga buram.
-            if (Environment.OSVersion.Version.Major >= 6)
-                SetProcessDPIAware();
+            // Harus paling awal, sebelum DLL yang ditanam dipakai.
+            EmbeddedLibraries.Register();
+            EnableHighDpi();
 
             bool createdNew;
             mutex = new Mutex(true, "OpenChatter2.0_mutex", out createdNew);
@@ -33,10 +33,32 @@ namespace OpenChatter2._0
             ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
-            Dpi.Initialize();
-            Application.Run(new MainForm());
+            Run();
             mutex.ReleaseMutex();
         }
+
+        // Dipisah agar tipe WebView2 baru dimuat setelah resolver terpasang.
+        [MethodImpl(MethodImplOptions.NoInlining)]
+        private static void Run()
+        {
+            MetroDpi.Initialize();
+            Application.Run(new MainForm());
+        }
+
+        /// <summary>Per-monitor DPI (Windows 10 1703+), agar tetap tajam di monitor berskala beda.</summary>
+        private static void EnableHighDpi()
+        {
+            try
+            {
+                if (SetProcessDpiAwarenessContext(new IntPtr(-4))) // PER_MONITOR_AWARE_V2
+                    return;
+            }
+            catch (EntryPointNotFoundException) { }
+            SetProcessDPIAware();
+        }
+
+        [DllImport("user32.dll")]
+        private static extern bool SetProcessDpiAwarenessContext(IntPtr context);
 
         [DllImport("user32.dll")]
         private static extern bool SetProcessDPIAware();

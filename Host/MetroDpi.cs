@@ -1,22 +1,30 @@
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 using System.Reflection;
 using System.Runtime.Remoting.Messaging;
 using System.Runtime.Remoting.Proxies;
+using System.Windows.Forms;
 using MetroFramework;
+using MetroFramework.Forms;
 
-namespace OpenChatter2._0.UI
+namespace OpenChatter2._0.Host
 {
     /// <summary>
-    /// Penskalaan DPI. Semua ukuran di kode ditulis untuk 96 DPI (100%),
-    /// lalu dikalikan faktor layar lewat S() atau Control.Scale().
+    /// MetroFramework memakai ukuran piksel tetap. Class ini menyesuaikan font judul dan
+    /// tombol jendela MetroForm dengan skala layar. Isi jendela (WebView2) sudah menangani DPI sendiri.
     /// </summary>
-    public static class Dpi
+    internal static class MetroDpi
     {
         public static float Factor { get; private set; } = 1f;
 
-        /// <summary>Panggil setelah SetProcessDPIAware dan sebelum kontrol apa pun dibuat.</summary>
+        public static int S(int value)
+        {
+            return (int)Math.Round(value * Factor);
+        }
+
+        /// <summary>Panggil setelah proses DPI-aware dan sebelum jendela Metro dibuat.</summary>
         public static void Initialize()
         {
             using (var graphics = Graphics.FromHwnd(IntPtr.Zero))
@@ -25,25 +33,9 @@ namespace OpenChatter2._0.UI
                 ScaleMetroFonts();
         }
 
-        public static int S(int value)
-        {
-            return (int)Math.Round(value * Factor);
-        }
-
-        public static Size S(int width, int height)
-        {
-            return new Size(S(width), S(height));
-        }
-
-        public static SizeF ScaleSize
-        {
-            get { return new SizeF(Factor, Factor); }
-        }
-
         /// <summary>
-        /// MetroFramework membuat font dalam satuan piksel sehingga tidak mengikuti DPI,
-        /// dan tidak menyediakan pengaturan publik untuk itu. Pembuat font internalnya
-        /// dibungkus dengan proxy yang mengalikan ukuran piksel dengan faktor DPI.
+        /// Font MetroFramework dibuat dalam satuan piksel dan tidak punya pengaturan publik,
+        /// jadi pembuat font internalnya (versi 1.4.0) dibungkus dengan proxy.
         /// </summary>
         private static void ScaleMetroFonts()
         {
@@ -57,15 +49,49 @@ namespace OpenChatter2._0.UI
                     Trace.WriteLine("DPI: FontResolver MetroFramework tidak ditemukan.");
                     return;
                 }
-                var proxy = new FontScaler(field.FieldType, original, Factor);
-                field.SetValue(null, proxy.GetTransparentProxy());
+                field.SetValue(null, new FontScaler(field.FieldType, original, Factor).GetTransparentProxy());
             }
             catch (Exception ex) when (ex is FieldAccessException || ex is ArgumentException ||
                                        ex is TargetInvocationException || ex is TypeLoadException)
             {
-                // Aplikasi tetap jalan, hanya font Metro yang tidak diperbesar.
+                // Aplikasi tetap jalan, hanya judul yang tidak diperbesar.
                 Trace.WriteLine("DPI: " + ex.Message);
             }
+        }
+
+        /// <summary>Tombol minimize/maximize/close dipatok 25x20 piksel sehingga ikonnya terpotong.</summary>
+        public static void ScaleWindowButtons(MetroForm form)
+        {
+            if (Factor <= 1f)
+                return;
+            var buttons = new List<Control>();
+            var arranging = false;
+            Action arrange = () =>
+            {
+                if (arranging)
+                    return;
+                arranging = true;
+                int right = form.ClientSize.Width - 5;
+                foreach (var button in buttons)
+                {
+                    button.Size = new Size(S(25), S(20));
+                    right -= button.Width;
+                    button.Location = new Point(right, 6);
+                }
+                arranging = false;
+            };
+
+            // MetroForm menaruh ulang tombolnya setiap resize, jadi disusun lagi setelahnya.
+            form.Shown += (s, e) =>
+            {
+                foreach (Control control in form.Controls)
+                    if (control.GetType().Name == "MetroFormButton")
+                        buttons.Add(control);
+                buttons.Sort((a, b) => b.Left.CompareTo(a.Left)); // dari kanan: close, maximize, minimize
+                foreach (var button in buttons)
+                    button.LocationChanged += (x, y) => arrange();
+                arrange();
+            };
         }
 
         private sealed class FontScaler : RealProxy
@@ -88,8 +114,8 @@ namespace OpenChatter2._0.UI
                     (GraphicsUnit)args[3] == GraphicsUnit.Pixel)
                 {
                     float size = (float)args[1];
-                    // Judul MetroForm (24 px) digambar di kotak setinggi 40 px yang tidak bisa
-                    // diubah, jadi dibatasi agar ekor huruf seperti "g" tidak terpotong.
+                    // Judul MetroForm (24 px) digambar di kotak setinggi 40 px, jadi dibatasi
+                    // agar ekor huruf tidak terpotong.
                     args[1] = size == 24f ? Math.Min(size * factor, 29f) : size * factor;
                 }
                 try
