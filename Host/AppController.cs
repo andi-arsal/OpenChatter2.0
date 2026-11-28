@@ -110,7 +110,6 @@ namespace OpenChatter2._0.Host
                 case "settings.save":
                     await SaveSettingsAsync(args);
                     return SettingsView();
-                case "settings.testSearch": return await TestSearchAsync(args);
                 case "dialog.modelsFolder": return PickModelsFolder();
                 case "dialog.serverPath": return PickServerPath();
                 case "open.chatsFolder":
@@ -510,11 +509,8 @@ namespace OpenChatter2._0.Host
 
         private object SettingsView()
         {
-            // API key tidak pernah dikirim ke halaman; cukup tandanya saja.
             return new
             {
-                cx = settings.GoogleCX,
-                hasApiKey = !string.IsNullOrEmpty(settings.GoogleAPIKey),
                 searchMode = (int)settings.SearchMode,
                 useGpu = settings.UseGpu,
                 thinking = settings.EnableThinking,
@@ -540,13 +536,6 @@ namespace OpenChatter2._0.Host
             if (server != "" && server != settings.CustomServerPath && server != pickedServerPath)
                 throw new ArgumentException("Pilih llama-server.exe lewat tombol Pilih.");
 
-            settings.GoogleCX = ((string)args["cx"] ?? "").Trim();
-            string key = ((string)args["apiKey"] ?? "").Trim();
-            if ((bool?)args["clearApiKey"] == true)
-                settings.GoogleAPIKey = "";
-            else if (key.Length > 0)
-                settings.GoogleAPIKey = key;
-
             settings.UseGpu = (bool)args["useGpu"];
             settings.EnableThinking = (bool)args["thinking"];
             int context = (int)args["contextSize"];
@@ -566,31 +555,6 @@ namespace OpenChatter2._0.Host
         {
             return string.Join("|", settings.UseGpu, settings.ContextSize, settings.Threads,
                 settings.EffectiveModelsFolder, settings.CustomServerPath);
-        }
-
-        private async Task<object> TestSearchAsync(JObject args)
-        {
-            string cx = ((string)args["cx"] ?? "").Trim();
-            string key = ((string)args["apiKey"] ?? "").Trim();
-            if (key.Length == 0)
-                key = settings.GoogleAPIKey ?? "";
-            if (cx.Length == 0 || key.Length == 0)
-                throw new InvalidOperationException("Isi CX dan API Key dulu.");
-            try
-            {
-                var results = await GoogleSearch.SearchAsync("llama.cpp", key, cx, CancellationToken.None);
-                return new
-                {
-                    ok = results.Count > 0,
-                    text = results.Count > 0
-                        ? "Berhasil: " + results.Count + " hasil."
-                        : "Terhubung, tapi 0 hasil. Cek konfigurasi situs PSE."
-                };
-            }
-            catch (HttpRequestException)
-            {
-                throw new InvalidOperationException("Gagal terhubung ke Google.");
-            }
         }
 
         private string PickModelsFolder()

@@ -221,7 +221,6 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 .accent { color: var(--accent); font-size: 13.5px; }
 .warning { color: var(--warning); font-size: 13px; }
 .error { color: var(--danger); font-size: 13.5px; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 120px; overflow-y: auto; user-select: text; flex: none; }
-.ok { color: #4ade80; }
 
 .tabs { display: flex; gap: 4px; border-bottom: 1px solid var(--line); }
 .tabs button { padding: 7px 12px; color: var(--muted); border-bottom: 2px solid transparent; transition: color .15s, border-color .15s; }

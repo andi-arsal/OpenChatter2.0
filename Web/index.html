@@ -69,7 +69,7 @@
           <div class="composer-bar">
             <button id="attachButton" class="icon-button" title="Lampirkan gambar"><svg><use href="#i-image"/></svg></button>
             <input id="fileInput" type="file" accept="image/*" hidden>
-            <label class="search-mode" title="Otomatis: mencari hanya jika butuh info terbaru. Query dikirim ke Google.">
+            <label class="search-mode" title="Otomatis: mencari hanya jika butuh info terbaru. Query dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan.">
               <svg><use href="#i-globe"/></svg>
               <select id="searchMode">
                 <option value="0">Web: Otomatis</option>
@@ -130,16 +130,6 @@
   <dialog id="settingsDialog">
     <div class="dialog-head"><h2>Pengaturan</h2><button class="icon-button" data-close title="Tutup"><svg><use href="#i-close"/></svg></button></div>
     <form id="settingsForm" class="dialog-body">
-      <h3>Pencarian web (Google Programmable Search Engine)</h3>
-      <label class="field">PSE ID (CX)<input id="setCx" type="text" autocomplete="off"></label>
-      <label class="field">API Key<input id="setKey" type="password" autocomplete="off"></label>
-      <label class="check"><input id="setClearKey" type="checkbox">Hapus API Key yang tersimpan</label>
-      <div class="row">
-        <button type="button" id="testSearchButton" class="button">Tes pencarian</button>
-        <span id="testResult"></span>
-      </div>
-      <p class="warning">Google menghentikan Custom Search JSON API pada 1 Januari 2027.</p>
-
       <h3>Engine llama.cpp</h3>
       <label class="check"><input id="setGpu" type="checkbox">Akselerasi GPU (Vulkan)</label>
       <label class="check"><input id="setThinking" type="checkbox">Mode berpikir (lebih lambat)</label>
@@ -167,7 +157,7 @@
       <img src="author.jpg" alt="">
       <div>
         <h3>Open Chatter 2.0</h3>
-        <p class="muted">MetroForm + WebView2 • llama.cpp <span id="aboutBuild"></span><br>Model: Hugging Face (GGUF)<br>Pencarian: Google PSE</p>
+        <p class="muted">MetroForm + WebView2 • llama.cpp <span id="aboutBuild"></span><br>Model: Hugging Face (GGUF)<br>Pencarian: Parallel, cadangan Wikipedia</p>
         <p class="accent">© 2026 Andi Arsal Nur Al Amin</p>
       </div>
     </div>

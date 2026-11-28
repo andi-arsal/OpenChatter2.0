@@ -25,8 +25,6 @@ namespace OpenChatter2._0.Core
 
     public class AppSettings
     {
-        public string GoogleAPIKey { get; set; } = "";
-        public string GoogleCX { get; set; } = "";
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
         public string ModelsFolder { get; set; } = "";
         public string LastModel { get; set; } = "";
@@ -40,12 +38,6 @@ namespace OpenChatter2._0.Core
         public string EffectiveModelsFolder
         {
             get { return string.IsNullOrWhiteSpace(ModelsFolder) ? AppPaths.DefaultModelsDir : ModelsFolder; }
-        }
-
-        [JsonIgnore]
-        public bool SearchConfigured
-        {
-            get { return !string.IsNullOrWhiteSpace(GoogleAPIKey) && !string.IsNullOrWhiteSpace(GoogleCX); }
         }
 
         public static AppSettings Load()

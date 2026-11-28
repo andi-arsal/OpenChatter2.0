@@ -685,18 +685,12 @@ async function openSettings() {
   const settings = await run(() => call("settings.get"));
   if (!settings) return;
   state.settings = settings;
-  $("setCx").value = settings.cx || "";
-  $("setKey").value = "";
-  $("setKey").placeholder = settings.hasApiKey ? "Tersimpan. Kosongkan untuk tetap memakainya." : "Belum diisi";
-  $("setClearKey").checked = false;
-  $("setClearKey").disabled = !settings.hasApiKey;
   $("setGpu").checked = settings.useGpu;
   $("setThinking").checked = settings.thinking;
   fillSelect($("setContext"), settings.contextSizes, settings.contextSize);
   fillSelect($("setThreads"), Array.from({ length: settings.maxThreads }, (_, i) => i + 1), settings.threads);
   $("setModelsFolder").value = settings.modelsFolder;
   $("setServerPath").value = settings.serverPath || "";
-  $("testResult").textContent = "";
   $("settingsError").hidden = true;
   $("settingsDialog").showModal();
 }
@@ -707,9 +701,6 @@ async function saveSettings(event) {
   save.disabled = true;
   save.textContent = "Menyimpan...";
   const result = await run(() => call("settings.save", {
-    cx: $("setCx").value,
-    apiKey: $("setKey").value,
-    clearApiKey: $("setClearKey").checked,
     useGpu: $("setGpu").checked,
     thinking: $("setThinking").checked,
     contextSize: Number($("setContext").value),
@@ -721,25 +712,8 @@ async function saveSettings(event) {
   save.textContent = "Simpan";
   if (!result) return;
   state.settings = result;
-  $("setKey").value = "";
   $("settingsDialog").close();
   toast("Pengaturan disimpan.");
-}
-
-async function testSearch() {
-  const output = $("testResult");
-  output.className = "muted";
-  output.textContent = "Menguji...";
-  $("testSearchButton").disabled = true;
-  try {
-    const result = await call("settings.testSearch", { cx: $("setCx").value, apiKey: $("setKey").value });
-    output.className = result.ok ? "ok" : "warning";
-    output.textContent = result.text;
-  } catch (error) {
-    output.className = "error";
-    output.textContent = error.message;
-  }
-  $("testSearchButton").disabled = false;
 }
 
 /* ================= pasang event ================= */
@@ -826,7 +800,6 @@ function wire() {
   $("modelsFolderButton").addEventListener("click", () => run(() => call("open.modelsFolder"), $("modelsError")));
 
   $("settingsForm").addEventListener("submit", saveSettings);
-  $("testSearchButton").addEventListener("click", testSearch);
   $("pickModelsFolder").addEventListener("click", async () => {
     const path = await run(() => call("dialog.modelsFolder"), $("settingsError"));
     if (path) $("setModelsFolder").value = path;

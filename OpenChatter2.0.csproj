@@ -123,7 +123,7 @@
     <Compile Include="Core\ChatService.cs" />
     <Compile Include="Core\ChatStore.cs" />
     <Compile Include="Core\Downloader.cs" />
-    <Compile Include="Core\GoogleSearch.cs" />
+    <Compile Include="Core\WebSearch.cs" />
     <Compile Include="Core\HuggingFace.cs" />
     <Compile Include="Core\LlamaEngine.cs" />
     <Compile Include="Core\SearchRouter.cs" />
