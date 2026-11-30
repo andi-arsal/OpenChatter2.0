@@ -23,7 +23,8 @@ namespace OpenChatter2._0.Core
         public string File;
         public string MmProj;
         public double DownloadGb;
-        public string Description;
+        public string TagKey;
+        public string DescriptionKey;
     }
 
     public class LocalModel
@@ -47,27 +48,27 @@ namespace OpenChatter2._0.Core
         {
             new RecommendedModel
             {
-                Name = "Qwen3.5 4B  (disarankan)", Repo = "unsloth/Qwen3.5-4B-GGUF",
+                Name = "Qwen3.5 4B", TagKey = "rec.recommended", Repo = "unsloth/Qwen3.5-4B-GGUF",
                 File = "Qwen3.5-4B-Q4_K_M.gguf", MmProj = "mmproj-F16.gguf", DownloadGb = 3.2,
-                Description = "Paling seimbang untuk pemakaian harian. Bisa membaca gambar."
+                DescriptionKey = "rec.qwen4"
             },
             new RecommendedModel
             {
-                Name = "Qwen3.5 9B  (kualitas)", Repo = "unsloth/Qwen3.5-9B-GGUF",
+                Name = "Qwen3.5 9B", TagKey = "rec.quality", Repo = "unsloth/Qwen3.5-9B-GGUF",
                 File = "Qwen3.5-9B-Q4_K_M.gguf", MmProj = "mmproj-F16.gguf", DownloadGb = 6.2,
-                Description = "Lebih pintar tapi lebih lambat. Tutup aplikasi berat sebelum dipakai."
+                DescriptionKey = "rec.qwen9"
             },
             new RecommendedModel
             {
-                Name = "Qwen3.5 2B  (ringan)", Repo = "unsloth/Qwen3.5-2B-GGUF",
+                Name = "Qwen3.5 2B", TagKey = "rec.light", Repo = "unsloth/Qwen3.5-2B-GGUF",
                 File = "Qwen3.5-2B-Q4_K_M.gguf", MmProj = "mmproj-F16.gguf", DownloadGb = 1.8,
-                Description = "Tercepat dan hemat RAM, cocok sambil menjalankan Visual Studio."
+                DescriptionKey = "rec.qwen2"
             },
             new RecommendedModel
             {
-                Name = "Gemma 4 E4B  (alternatif)", Repo = "unsloth/gemma-4-E4B-it-GGUF",
+                Name = "Gemma 4 E4B", TagKey = "rec.alternative", Repo = "unsloth/gemma-4-E4B-it-GGUF",
                 File = "gemma-4-E4B-it-Q4_K_M.gguf", MmProj = "mmproj-F16.gguf", DownloadGb = 5.6,
-                Description = "Model Google, pembanding untuk Qwen. Bisa membaca gambar."
+                DescriptionKey = "rec.gemma"
             }
         };
 
@@ -130,7 +131,7 @@ namespace OpenChatter2._0.Core
         public static async Task<List<HfFile>> ListGgufAsync(string repo, CancellationToken ct)
         {
             if (!IsRepoId(repo))
-                throw new ArgumentException("Format repo harus pemilik/nama.");
+                throw new ArgumentException(L.T("hf.badRepo"));
             string url = "https://huggingface.co/api/models/" + repo + "/tree/main?recursive=true";
             var array = JArray.Parse(await GetStringAsync(url, ct));
             return array
@@ -149,7 +150,7 @@ namespace OpenChatter2._0.Core
         public static async Task<string> DownloadModelAsync(string repo, string file, string mmproj,
             string modelsFolder, IProgress<DownloadProgress> progress, CancellationToken ct)
         {
-            progress?.Report(new DownloadProgress { Status = "Mengambil daftar file..." });
+            progress?.Report(new DownloadProgress { Status = L.T("hf.listing") });
             var files = await ListGgufAsync(repo, ct);
 
             var wanted = new List<HfFile>();
@@ -167,7 +168,7 @@ namespace OpenChatter2._0.Core
                 wanted.AddRange(files.Where(f => f.Path == file));
             }
             if (wanted.Count == 0)
-                throw new InvalidOperationException("File " + file + " tidak ditemukan di " + repo);
+                throw new InvalidOperationException(L.T("hf.fileMissing", file, repo));
 
             if (mmproj != null)
             {
@@ -182,8 +183,7 @@ namespace OpenChatter2._0.Core
             long needed = wanted.Where(f => !IsComplete(folder, f)).Sum(f => f.Size);
             var drive = new DriveInfo(Path.GetPathRoot(Path.GetFullPath(folder)));
             if (drive.AvailableFreeSpace < needed + (1L << 30))
-                throw new IOException("Ruang disk tidak cukup. Dibutuhkan sekitar " +
-                                      ((needed >> 30) + 2) + " GB kosong.");
+                throw new IOException(L.T("hf.disk", (needed >> 30) + 2));
 
             foreach (var item in wanted)
             {

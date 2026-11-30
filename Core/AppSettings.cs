@@ -25,6 +25,8 @@ namespace OpenChatter2._0.Core
 
     public class AppSettings
     {
+        /// <summary>Kode bahasa antarmuka, lihat L.All.</summary>
+        public string Language { get; set; } = L.DefaultCode;
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
         public string ModelsFolder { get; set; } = "";
         public string LastModel { get; set; } = "";
@@ -51,7 +53,7 @@ namespace OpenChatter2._0.Core
             }
             catch (Exception ex) when (ex is IOException || ex is JsonException || ex is UnauthorizedAccessException)
             {
-                MessageBox.Show("Gagal membaca pengaturan: " + ex.Message, "Open Chatter");
+                MessageBox.Show(L.T("err.settingsRead", ex.Message), "Open Chatter");
                 return new AppSettings();
             }
         }

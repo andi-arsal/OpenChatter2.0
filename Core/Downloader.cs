@@ -54,7 +54,7 @@ namespace OpenChatter2._0.Core
                     if (!(existing > 0 && (int)response.StatusCode == 416))
                     {
                         if (response.StatusCode == HttpStatusCode.Unauthorized || response.StatusCode == HttpStatusCode.Forbidden)
-                            throw new InvalidOperationException("Akses ditolak. Repo ini kemungkinan 'gated' (butuh persetujuan di Hugging Face).");
+                            throw new InvalidOperationException(L.T("download.gated"));
                         response.EnsureSuccessStatusCode();
 
                         bool resumed = response.StatusCode == HttpStatusCode.PartialContent;
@@ -83,7 +83,7 @@ namespace OpenChatter2._0.Core
                                         lastReport = clock.ElapsedMilliseconds;
                                         progress?.Report(new DownloadProgress
                                         {
-                                            Status = "Mengunduh " + name,
+                                            Status = L.T("download.progress", name),
                                             Received = received,
                                             Total = total,
                                             BytesPerSecond = (received - existing) / Math.Max(0.1, clock.Elapsed.TotalSeconds)
@@ -96,7 +96,7 @@ namespace OpenChatter2._0.Core
                                 throw new OperationCanceledException(ct);
                             }
                             if (total > existing && received < total)
-                                throw new IOException("Unduhan terputus. Klik unduh lagi untuk melanjutkan.");
+                                throw new IOException(L.T("download.interrupted"));
                         }
                     }
                 }
@@ -104,12 +104,12 @@ namespace OpenChatter2._0.Core
 
             if (!string.IsNullOrEmpty(sha256))
             {
-                progress?.Report(new DownloadProgress { Status = "Memverifikasi " + name, Received = 1, Total = 1 });
+                progress?.Report(new DownloadProgress { Status = L.T("download.verifying", name), Received = 1, Total = 1 });
                 string actual = await Task.Run(() => HashFile(part), ct);
                 if (!actual.Equals(sha256, StringComparison.OrdinalIgnoreCase))
                 {
                     File.Delete(part);
-                    throw new InvalidDataException("Checksum tidak cocok untuk " + name + ". File dihapus, silakan unduh ulang.");
+                    throw new InvalidDataException(L.T("download.checksum", name));
                 }
             }
 

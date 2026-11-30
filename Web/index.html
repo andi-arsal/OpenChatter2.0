@@ -1,175 +1,246 @@
 <!doctype html>
 <html lang="id">
-<head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Open Chatter</title>
-  <link rel="icon" href="ai.jpeg">
-  <link rel="stylesheet" href="vendor/github-dark.min.css">
-  <link rel="stylesheet" href="app.css">
-</head>
-<body>
-  <!-- Ikon -->
-  <svg xmlns="http://www.w3.org/2000/svg" class="sprite">
-    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
-    <symbol id="i-menu" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/></symbol>
-    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z"/></symbol>
-    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3"/></symbol>
-    <symbol id="i-image" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="3"/><circle cx="8.5" cy="8.5" r="1.5"/><path d="M21 15l-5-5L5 21"/></symbol>
-    <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18"/></symbol>
-    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6"/></symbol>
-    <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" class="solid"/></symbol>
-    <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7"/></symbol>
-    <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
-    <symbol id="i-gear" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1"/></symbol>
-    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5v.5"/></symbol>
-    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/></symbol>
-    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
-  </svg>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Open Chatter</title>
+    <link rel="icon" href="ai.jpeg" />
+    <link rel="stylesheet" href="vendor/github-dark.min.css" />
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <!-- Ikon -->
+    <svg xmlns="http://www.w3.org/2000/svg" class="sprite">
+      <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24">
+        <rect x="3" y="4" width="18" height="16" rx="3" />
+        <path d="M9 4v16" />
+      </symbol>
+      <symbol id="i-edit" viewBox="0 0 24 24"><path d="M12 20h9M16.5 3.5a2.1 2.1 0 013 3L7 19l-4 1 1-4z" /></symbol>
+      <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M5 7l1 13h12l1-13M9 7V4h6v3" /></symbol>
+      <symbol id="i-image" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="3" />
+        <circle cx="8.5" cy="8.5" r="1.5" />
+        <path d="M21 15l-5-5L5 21" />
+      </symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M3 12h18M12 3c3 3 3 15 0 18M12 3c-3 3-3 15 0 18" />
+      </symbol>
+      <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5M6 11l6-6 6 6" /></symbol>
+      <symbol id="i-stop" viewBox="0 0 24 24"><rect x="7" y="7" width="10" height="10" rx="2" class="solid" /></symbol>
+      <symbol id="i-reload" viewBox="0 0 24 24"><path d="M20 11a8 8 0 10-2.3 5.7M20 4v7h-7" /></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9zM4 7.5l8 4.5 8-4.5M12 12v9" /></symbol>
+      <symbol id="i-gear" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="3" />
+        <path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9L7 7M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" />
+      </symbol>
+      <symbol id="i-info" viewBox="0 0 24 24">
+        <circle cx="12" cy="12" r="9" />
+        <path d="M12 11v6M12 7.5v.5" />
+      </symbol>
+      <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></symbol>
+      <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M24 12a12 12 0 10-13.9 11.85v-8.38H7.08V12h3.02V9.36c0-2.98 1.78-4.63 4.5-4.63 1.3 0 2.67.23 2.67.23v2.93h-1.5c-1.48 0-1.94.92-1.94 1.86V12h3.3l-.53 3.47h-2.77v8.38A12 12 0 0024 12z" /></symbol>
+      <symbol id="i-instagram" viewBox="0 0 24 24">
+        <rect x="3" y="3" width="18" height="18" rx="5" />
+        <circle cx="12" cy="12" r="4" />
+        <circle cx="17.2" cy="6.8" r="1.2" fill="currentColor" stroke="none" />
+      </symbol>
+      <symbol id="i-github" viewBox="0 0 16 16"><path fill="currentColor" stroke="none" d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0016 8c0-4.42-3.58-8-8-8z" /></symbol>
+      <symbol id="i-mail" viewBox="0 0 24 24">
+        <rect x="3" y="5" width="18" height="14" rx="2" />
+        <path d="M3.5 7l8.5 6 8.5-6" />
+      </symbol>
+    </svg>
 
-  <div id="app">
-    <aside id="sidebar">
-      <button id="newChatButton" class="side-button primary"><svg><use href="#i-plus"/></svg>Chat baru</button>
-      <input id="chatFilter" type="search" placeholder="Cari chat..." autocomplete="off">
-      <nav id="chatList"></nav>
-      <div class="side-footer">
-        <button id="modelsButton" class="side-button"><svg><use href="#i-box"/></svg>Model Manager</button>
-        <button id="settingsButton" class="side-button"><svg><use href="#i-gear"/></svg>Pengaturan</button>
-        <button id="folderButton" class="side-button"><svg><use href="#i-folder"/></svg>Folder chat</button>
-        <button id="aboutButton" class="side-button"><svg><use href="#i-info"/></svg>Tentang</button>
-      </div>
-    </aside>
-
-    <main>
-      <header>
-        <button id="sidebarToggle" class="icon-button" title="Tampilkan / sembunyikan daftar chat"><svg><use href="#i-menu"/></svg></button>
-        <select id="modelSelect" title="Model"></select>
-        <button id="reloadButton" class="icon-button" title="Muat ulang model"><svg><use href="#i-reload"/></svg></button>
-        <div id="status" class="status offline"><span class="dot"></span><span id="statusText">Offline</span></div>
-      </header>
-
-      <section id="chatScroll">
-        <div id="welcome">
-          <img src="ai.jpeg" alt="">
-          <h1>Apa yang bisa saya bantu?</h1>
-          <p>AI lokal dengan llama.cpp, model dari Hugging Face</p>
+    <div id="app">
+      <aside id="sidebar">
+        <button id="newChatButton" class="side-button primary">
+          <svg><use href="#i-plus" /></svg><span data-i18n="app.newChat">Chat baru</span>
+        </button>
+        <input id="chatFilter" type="search" placeholder="Cari chat..." data-i18n-placeholder="app.searchChats" autocomplete="off" />
+        <nav id="chatList"></nav>
+        <div class="side-footer">
+          <button id="modelsButton" class="side-button">
+            <svg><use href="#i-box" /></svg><span data-i18n="app.models">Model Manager</span>
+          </button>
+          <button id="settingsButton" class="side-button">
+            <svg><use href="#i-gear" /></svg><span data-i18n="app.settings">Pengaturan</span>
+          </button>
+          <button id="folderButton" class="side-button">
+            <svg><use href="#i-folder" /></svg><span data-i18n="app.chatFolder">Folder chat</span>
+          </button>
+          <button id="aboutButton" class="side-button">
+            <svg><use href="#i-info" /></svg><span data-i18n="app.about">Tentang</span>
+          </button>
         </div>
-        <div id="messages"></div>
-      </section>
+      </aside>
 
-      <footer>
-        <div id="banner" hidden><span id="bannerText"></span><button id="bannerButton" class="button primary"></button></div>
-        <div id="downloadMini" class="download" hidden></div>
-        <div id="composer">
-          <div id="attachment" hidden>
-            <img id="attachmentImage" alt="Lampiran">
-            <button id="attachmentRemove" class="icon-button" title="Hapus gambar"><svg><use href="#i-close"/></svg></button>
+      <main>
+        <header>
+          <button id="sidebarToggle" class="icon-button" title="Tampilkan / sembunyikan daftar chat" data-i18n-title="app.toggleSidebar">
+            <svg><use href="#i-menu" /></svg>
+          </button>
+          <select id="modelSelect" title="Model"></select>
+          <button id="reloadButton" class="icon-button" title="Muat ulang model" data-i18n-title="app.reloadModel">
+            <svg><use href="#i-reload" /></svg>
+          </button>
+          <div id="status" class="status offline"><span class="dot"></span><span id="statusText">Offline</span></div>
+        </header>
+
+        <section id="chatScroll">
+          <div id="welcome">
+            <img src="ai.jpeg" alt="" />
+            <h1 data-i18n="welcome.title">Apa yang bisa saya bantu?</h1>
+            <p data-i18n="welcome.subtitle">AI lokal langsung dari perangkatmu</p>
           </div>
-          <textarea id="input" rows="1" placeholder="Kirim pesan..."></textarea>
-          <div class="composer-bar">
-            <button id="attachButton" class="icon-button" title="Lampirkan gambar"><svg><use href="#i-image"/></svg></button>
-            <input id="fileInput" type="file" accept="image/*" hidden>
-            <label class="search-mode" title="Otomatis: mencari hanya jika butuh info terbaru. Query dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan.">
-              <svg><use href="#i-globe"/></svg>
-              <select id="searchMode">
-                <option value="0">Web: Otomatis</option>
-                <option value="1">Web: Selalu</option>
-                <option value="2">Web: Mati</option>
-              </select>
-            </label>
-            <span id="composerHint"></span>
-            <button id="sendButton" title="Kirim" disabled><svg><use href="#i-send"/></svg></button>
+          <div id="messages"></div>
+        </section>
+
+        <footer>
+          <div id="banner" hidden><span id="bannerText"></span><button id="bannerButton" class="button primary"></button></div>
+          <div id="downloadMini" class="download" hidden></div>
+          <div id="composer">
+            <div id="attachment" hidden>
+              <img id="attachmentImage" alt="Lampiran" data-i18n-alt="composer.attachment" />
+              <button id="attachmentRemove" class="icon-button" title="Hapus gambar" data-i18n-title="composer.removeImage">
+                <svg><use href="#i-close" /></svg>
+              </button>
+            </div>
+            <textarea id="input" rows="1" dir="auto" placeholder="Kirim pesan..." data-i18n-placeholder="composer.placeholder"></textarea>
+            <div class="composer-bar">
+              <button id="attachButton" class="icon-button" title="Lampirkan gambar" data-i18n-title="composer.attach">
+                <svg><use href="#i-image" /></svg>
+              </button>
+              <input id="fileInput" type="file" accept="image/*" hidden />
+              <label class="search-mode" title="Otomatis: mencari hanya jika butuh info terbaru. Query dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan." data-i18n-title="composer.searchTitle">
+                <svg><use href="#i-globe" /></svg>
+                <select id="searchMode">
+                  <option value="0" data-i18n="composer.webAuto">Web: Otomatis</option>
+                  <option value="1" data-i18n="composer.webAlways">Web: Selalu</option>
+                  <option value="2" data-i18n="composer.webOff">Web: Mati</option>
+                </select>
+              </label>
+              <span id="composerHint"></span>
+              <button id="sendButton" title="Kirim" data-i18n-title="composer.send" disabled>
+                <svg><use href="#i-send" /></svg>
+              </button>
+            </div>
           </div>
-        </div>
-        <p class="disclaimer">AI bisa salah. Periksa informasi penting.</p>
-      </footer>
-    </main>
-  </div>
-
-  <dialog id="confirmDialog" class="small">
-    <h2 id="confirmTitle"></h2>
-    <p id="confirmText"></p>
-    <div class="actions">
-      <button id="confirmNo" class="button" autofocus>Batal</button>
-      <button id="confirmYes" class="button primary"></button>
+          <p class="disclaimer" data-i18n="composer.disclaimer">AI bisa salah. Periksa informasi penting.</p>
+        </footer>
+      </main>
     </div>
-  </dialog>
 
-  <dialog id="modelsDialog" class="wide">
-    <div class="dialog-head"><h2>Model Manager</h2><button class="icon-button" data-close title="Tutup"><svg><use href="#i-close"/></svg></button></div>
-    <div class="tabs">
-      <button data-tab="recommended" class="active">Rekomendasi</button>
-      <button data-tab="search">Cari di Hugging Face</button>
-      <button data-tab="local">Model lokal</button>
-    </div>
-    <div class="dialog-body">
-      <div data-panel="recommended">
-        <p id="ramInfo" class="accent"></p>
-        <div id="recommendedList"></div>
-      </div>
-      <div data-panel="search" hidden>
-        <form id="hfForm" class="row">
-          <input id="hfQuery" type="text" placeholder="Kata kunci (mis. qwen gguf) atau pemilik/nama-repo" autocomplete="off">
-          <button class="button primary">Cari</button>
-        </form>
-        <p id="hfStatus" class="muted">Untuk RAM 16 GB, pilih Q4_K_M dengan ukuran di bawah ±6 GB.</p>
-        <div class="columns">
-          <div id="hfRepos" class="list"></div>
-          <div id="hfFiles" class="list"></div>
-        </div>
-      </div>
-      <div data-panel="local" hidden>
-        <div id="localList"></div>
-        <button id="modelsFolderButton" class="button">Buka folder model</button>
-      </div>
-    </div>
-    <p class="error" id="modelsError" hidden></p>
-    <div id="downloadFull" class="download" hidden></div>
-  </dialog>
-
-  <dialog id="settingsDialog">
-    <div class="dialog-head"><h2>Pengaturan</h2><button class="icon-button" data-close title="Tutup"><svg><use href="#i-close"/></svg></button></div>
-    <form id="settingsForm" class="dialog-body">
-      <h3>Engine llama.cpp</h3>
-      <label class="check"><input id="setGpu" type="checkbox">Akselerasi GPU (Vulkan)</label>
-      <label class="check"><input id="setThinking" type="checkbox">Mode berpikir (lebih lambat)</label>
-      <div class="columns">
-        <label class="field">Ukuran konteks<select id="setContext"></select></label>
-        <label class="field">Thread CPU<select id="setThreads"></select></label>
-      </div>
-      <label class="field">Folder model
-        <span class="row"><input id="setModelsFolder" type="text" readonly><button type="button" id="pickModelsFolder" class="button">Pilih...</button></span>
-      </label>
-      <label class="field"><span>llama-server.exe (kosong = engine bawaan <span id="engineBuild"></span>)</span>
-        <span class="row"><input id="setServerPath" type="text" readonly><button type="button" id="pickServerPath" class="button">Pilih...</button><button type="button" id="clearServerPath" class="button">Bawaan</button></span>
-      </label>
-      <p class="error" id="settingsError" hidden></p>
+    <dialog id="confirmDialog" class="small">
+      <h2 id="confirmTitle"></h2>
+      <p id="confirmText"></p>
       <div class="actions">
-        <button type="button" class="button" data-close>Batal</button>
-        <button id="saveSettingsButton" class="button primary">Simpan</button>
+        <button id="confirmNo" class="button" autofocus data-i18n="common.cancel">Batal</button>
+        <button id="confirmYes" class="button primary"></button>
       </div>
-    </form>
-  </dialog>
+    </dialog>
 
-  <dialog id="aboutDialog" class="small">
-    <div class="dialog-head"><h2>Tentang</h2><button class="icon-button" data-close title="Tutup"><svg><use href="#i-close"/></svg></button></div>
-    <div class="about">
-      <img src="author.jpg" alt="">
-      <div>
-        <h3>Open Chatter 2.0</h3>
-        <p class="muted">MetroForm + WebView2 • llama.cpp <span id="aboutBuild"></span><br>Model: Hugging Face (GGUF)<br>Pencarian: Parallel, cadangan Wikipedia</p>
-        <p class="accent">© 2026 Andi Arsal Nur Al Amin</p>
+    <dialog id="modelsDialog" class="wide">
+      <div class="dialog-head">
+        <h2 data-i18n="app.models">Model Manager</h2>
+        <button class="icon-button" data-close title="Tutup" data-i18n-title="common.close">
+          <svg><use href="#i-close" /></svg>
+        </button>
       </div>
-    </div>
-    <p class="muted">Chat tersimpan di:<br><span id="aboutChatsFolder"></span></p>
-  </dialog>
+      <div class="tabs">
+        <button data-tab="recommended" class="active" data-i18n="models.tabRecommended">Rekomendasi</button>
+        <button data-tab="search" data-i18n="models.tabSearch">Cari di Hugging Face</button>
+        <button data-tab="local" data-i18n="models.tabLocal">Model lokal</button>
+      </div>
+      <div class="dialog-body">
+        <div data-panel="recommended">
+          <p id="ramInfo" class="accent"></p>
+          <div id="recommendedList"></div>
+        </div>
+        <div data-panel="search" hidden>
+          <form id="hfForm" class="row">
+            <input id="hfQuery" type="text" placeholder="Kata kunci (mis. qwen gguf) atau pemilik/nama-repo" data-i18n-placeholder="models.hfPlaceholder" autocomplete="off" />
+            <button class="button primary" data-i18n="common.search">Cari</button>
+          </form>
+          <p id="hfStatus" class="muted">Untuk RAM 16 GB, pilih Q4_K_M dengan ukuran di bawah ±6 GB.</p>
+          <div class="columns">
+            <div id="hfRepos" class="list"></div>
+            <div id="hfFiles" class="list"></div>
+          </div>
+        </div>
+        <div data-panel="local" hidden>
+          <div id="localList"></div>
+          <button id="modelsFolderButton" class="button" data-i18n="models.openFolder">Buka folder model</button>
+        </div>
+      </div>
+      <p class="error" id="modelsError" hidden></p>
+      <div id="downloadFull" class="download" hidden></div>
+    </dialog>
 
-  <div id="imageViewer" hidden><img id="imageViewerImage" alt=""></div>
-  <div id="toasts" popover="manual"></div>
+    <dialog id="settingsDialog">
+      <div class="dialog-head">
+        <h2 data-i18n="app.settings">Pengaturan</h2>
+        <button class="icon-button" data-close title="Tutup" data-i18n-title="common.close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form id="settingsForm" class="dialog-body">
+        <label class="field"><span data-i18n="settings.language">Bahasa (Language)</span><select id="setLanguage"></select></label>
+        <h3>Engine llama.cpp</h3>
+        <label class="check"><input id="setGpu" type="checkbox" /><span data-i18n="settings.gpu">Akselerasi GPU (Vulkan)</span></label>
+        <label class="check"><input id="setThinking" type="checkbox" /><span data-i18n="settings.thinking">Mode berpikir (lebih lambat)</span></label>
+        <div class="columns">
+          <label class="field"><span data-i18n="settings.context">Ukuran konteks</span><select id="setContext"></select></label>
+          <label class="field"><span data-i18n="settings.threads">Thread CPU</span><select id="setThreads"></select></label>
+        </div>
+        <label class="field"
+          ><span data-i18n="settings.modelsFolder">Folder model</span>
+          <span class="row"><input id="setModelsFolder" type="text" dir="ltr" readonly /><button type="button" id="pickModelsFolder" class="button" data-i18n="settings.pick">Pilih...</button></span>
+        </label>
+        <label class="field"
+          ><span id="serverPathLabel">llama-server.exe</span>
+          <span class="row"><input id="setServerPath" type="text" dir="ltr" readonly /><button type="button" id="pickServerPath" class="button" data-i18n="settings.pick">Pilih...</button><button type="button" id="clearServerPath" class="button" data-i18n="settings.builtin">Bawaan</button></span>
+        </label>
+        <p class="error" id="settingsError" hidden></p>
+        <div class="actions">
+          <button type="button" class="button" data-close data-i18n="common.cancel">Batal</button>
+          <button id="saveSettingsButton" class="button primary" data-i18n="common.save">Simpan</button>
+        </div>
+      </form>
+    </dialog>
 
-  <script src="vendor/marked.js"></script>
-  <script src="vendor/purify.min.js"></script>
-  <script src="vendor/highlight.min.js"></script>
-  <script src="app.js"></script>
-</body>
+    <dialog id="aboutDialog" class="small">
+      <div class="dialog-head">
+        <h2 data-i18n="app.about">Tentang</h2>
+        <button class="icon-button" data-close title="Tutup" data-i18n-title="common.close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="about">
+        <img src="author.jpg" alt="" />
+        <div>
+          <h3>Open Chatter 2.0</h3>
+          <p class="muted">MetroForm + WebView2 • llama.cpp <span id="aboutBuild"></span><br />Model: Hugging Face (GGUF)<br /><span data-i18n="about.search">Pencarian: Parallel, cadangan Wikipedia</span></p>
+          <p class="accent">© 2026 Andi Arsal Nur Al Amin</p>
+          <div class="social">
+            <a class="icon-button" href="https://facebook.com/aarsal94" title="Facebook" aria-label="Facebook"><svg><use href="#i-facebook" /></svg></a>
+            <a class="icon-button" href="https://instagram.com/andi.arsal" title="Instagram" aria-label="Instagram"><svg><use href="#i-instagram" /></svg></a>
+            <a class="icon-button" href="https://github.com/andi-arsal" title="GitHub" aria-label="GitHub"><svg><use href="#i-github" /></svg></a>
+            <a class="icon-button" href="mailto:andi.arsal@outlook.co.id" title="Email" aria-label="Email"><svg><use href="#i-mail" /></svg></a>
+          </div>
+        </div>
+      </div>
+      <p class="muted"><span data-i18n="about.chatsIn">Chat tersimpan di:</span><br /><span id="aboutChatsFolder" dir="ltr"></span></p>
+    </dialog>
+
+    <div id="imageViewer" hidden><img id="imageViewerImage" alt="" /></div>
+    <div id="toasts" popover="manual"></div>
+
+    <script src="vendor/marked.js"></script>
+    <script src="vendor/purify.min.js"></script>
+    <script src="vendor/highlight.min.js"></script>
+    <script src="app.js"></script>
+  </body>
 </html>

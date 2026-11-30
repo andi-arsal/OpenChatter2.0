@@ -361,3 +361,7 @@ MigrationBackup/
 
 # Fody - auto-generated XML schema
 FodyWeavers.xsd
+# Installer: dibuat ulang oleh Installer/build-installer.ps1
+Installer/payload.llarchive
+Installer/Output/
+Website/download/

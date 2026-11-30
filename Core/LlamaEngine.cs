@@ -63,7 +63,7 @@ namespace OpenChatter2._0.Core
         {
             string zip = Path.Combine(AppPaths.EngineDir, ZipName);
             await Downloader.DownloadAsync(ZipUrl, zip, ZipSha256, progress, ct);
-            progress?.Report(new DownloadProgress { Status = "Mengekstrak engine...", Received = 1, Total = 1 });
+            progress?.Report(new DownloadProgress { Status = L.T("engine.extracting"), Received = 1, Total = 1 });
 
             await Task.Run(() =>
             {
@@ -97,7 +97,7 @@ namespace OpenChatter2._0.Core
             Stop();
             string exe = ResolveServerPath(settings);
             if (!File.Exists(exe))
-                throw new FileNotFoundException("llama-server.exe tidak ditemukan: " + exe);
+                throw new FileNotFoundException(L.T("engine.serverNotFound", exe));
 
             int port = FreePort();
             var keyBytes = new byte[24];
@@ -162,9 +162,9 @@ namespace OpenChatter2._0.Core
                 {
                     ct.ThrowIfCancellationRequested();
                     if (started.HasExited)
-                        throw new InvalidOperationException("Engine gagal memuat model.\n" + LogTail(6));
+                        throw new InvalidOperationException(L.T("engine.loadFailed") + "\n" + LogTail(6));
                     if (clock.Elapsed > TimeSpan.FromMinutes(5))
-                        throw new InvalidOperationException("Waktu memuat model habis.\n" + LogTail(6));
+                        throw new InvalidOperationException(L.T("engine.loadTimeout") + "\n" + LogTail(6));
                     if (await IsHealthyAsync(ct))
                         break;
                     await Task.Delay(400, ct);
@@ -202,7 +202,7 @@ namespace OpenChatter2._0.Core
             Action<string> onContent, Action onReasoning, CancellationToken ct)
         {
             if (!ready)
-                throw new InvalidOperationException("Model belum siap.");
+                throw new InvalidOperationException(L.T("err.notReady"));
 
             var body = new JObject
             {
@@ -269,7 +269,7 @@ namespace OpenChatter2._0.Core
             {
                 var error = JObject.Parse(body)["error"];
                 if ((string)error?["type"] == "exceed_context_size_error")
-                    return "Percakapan melebihi ukuran konteks. Mulai chat baru atau naikkan 'Ukuran konteks' di Pengaturan.";
+                    return L.T("engine.contextExceeded");
                 return (string)error?["message"] ?? ("Engine error " + (int)status);
             }
             catch (JsonException)
@@ -335,7 +335,7 @@ namespace OpenChatter2._0.Core
             {
                 var lines = recentLog.ToArray();
                 int skip = Math.Max(0, lines.Length - count);
-                return string.Join("\n", lines, skip, lines.Length - skip) + "\n\nLog lengkap: " + AppPaths.EngineLog;
+                return string.Join("\n", lines, skip, lines.Length - skip) + "\n\n" + L.T("engine.fullLog", AppPaths.EngineLog);
             }
         }
 

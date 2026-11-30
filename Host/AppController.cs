@@ -39,7 +39,8 @@ namespace OpenChatter2._0.Host
         private string pickedServerPath;
 
         private string statusState = "offline";
-        private string statusText = "Offline";
+        // Disimpan sebagai fungsi agar teksnya ikut berubah saat bahasa diganti.
+        private Func<string> statusText = () => L.T("status.offline");
 
         private class Generation
         {
@@ -54,13 +55,14 @@ namespace OpenChatter2._0.Host
         {
             this.owner = owner;
             this.emit = emit;
+            L.Use(settings.Language);
             chatService = new ChatService(engine, () => settings);
             store = new ChatStore(ChatStore.DefaultFolder);
             store.ImportLegacy(AppPaths.HistoryFile);
             engine.Crashed += () =>
             {
                 if (owner.IsHandleCreated && !owner.IsDisposed)
-                    owner.BeginInvoke(new Action(() => SetStatus("error", "Engine berhenti, klik muat ulang")));
+                    owner.BeginInvoke(new Action(() => SetStatus("error", () => L.T("status.crashed"))));
             };
         }
 
@@ -122,7 +124,7 @@ namespace OpenChatter2._0.Host
                     OpenWebLink((string)args["url"]);
                     return null;
                 default:
-                    throw new InvalidOperationException("Perintah tidak dikenal: " + command);
+                    throw new InvalidOperationException(L.T("err.unknownCommand", command));
             }
         }
 
@@ -137,13 +139,30 @@ namespace OpenChatter2._0.Host
                 models = ModelList(),
                 settings = SettingsView(),
                 status = StatusView(),
-                recommended = ModelCatalog.Recommended.Select(m => new
-                {
-                    name = m.Name, repo = m.Repo, file = m.File, mmproj = m.MmProj,
-                    gb = m.DownloadGb, description = m.Description
-                }),
+                recommended = RecommendedView(),
+                language = LanguageView(),
                 engineBuild = LlamaEngine.Build,
                 generatingChatId = generation?.Chat.Id
+            };
+        }
+
+        private static object RecommendedView()
+        {
+            return ModelCatalog.Recommended.Select(m => new
+            {
+                name = m.Name + "  (" + L.T(m.TagKey) + ")", repo = m.Repo, file = m.File, mmproj = m.MmProj,
+                gb = m.DownloadGb, description = L.T(m.DescriptionKey)
+            }).ToList();
+        }
+
+        private static object LanguageView()
+        {
+            // Teks dikirim sebagai daftar pasangan agar kunci tidak diubah ke camelCase oleh serializer.
+            return new
+            {
+                code = L.Current.Code,
+                rtl = L.Current.RightToLeft,
+                strings = L.Strings.Select(p => new[] { p.Key, p.Value }).ToList()
             };
         }
 
@@ -154,9 +173,10 @@ namespace OpenChatter2._0.Host
                 return;
             if (!File.Exists(LlamaEngine.ResolveServerPath(settings)))
             {
-                SetStatus("engine-missing", string.IsNullOrWhiteSpace(settings.CustomServerPath)
-                    ? "Engine belum terpasang"
-                    : "Path llama-server tidak valid");
+                string key = string.IsNullOrWhiteSpace(settings.CustomServerPath)
+                    ? "status.engineMissing"
+                    : "status.badServerPath";
+                SetStatus("engine-missing", () => L.T(key));
                 return;
             }
             var models = ScanModels();
@@ -164,7 +184,7 @@ namespace OpenChatter2._0.Host
             if (model == null)
             {
                 engine.Stop();
-                SetStatus("no-model", "Belum ada model");
+                SetStatus("no-model", () => L.T("models.none"));
                 return;
             }
             await LoadModelAsync(model);
@@ -173,9 +193,9 @@ namespace OpenChatter2._0.Host
         private async Task InstallEngineAsync()
         {
             if (download != null)
-                throw new InvalidOperationException("Masih ada unduhan lain yang berjalan.");
+                throw new InvalidOperationException(L.T("err.downloadBusy"));
             if (!string.IsNullOrWhiteSpace(settings.CustomServerPath))
-                throw new InvalidOperationException("Kosongkan path llama-server di Pengaturan untuk memakai engine bawaan.");
+                throw new InvalidOperationException(L.T("err.clearServerPath"));
             await RunDownloadAsync((progress, token) => LlamaEngine.InstallAsync(progress, token));
             await ReloadAsync();
         }
@@ -208,33 +228,34 @@ namespace OpenChatter2._0.Host
         {
             var model = ScanModels().FirstOrDefault(m => m.Path == path);
             if (model == null)
-                throw new InvalidOperationException("Model tidak ditemukan.");
+                throw new InvalidOperationException(L.T("err.modelNotFound"));
             return model;
         }
 
         private async Task LoadModelAsync(LocalModel model)
         {
             if (generation != null)
-                throw new InvalidOperationException("Hentikan jawaban yang sedang berjalan sebelum mengganti model.");
+                throw new InvalidOperationException(L.T("err.stopBeforeSwitch"));
             if (loading != null)
-                throw new InvalidOperationException("Model lain sedang dimuat.");
+                throw new InvalidOperationException(L.T("err.otherLoading"));
 
             loading = new CancellationTokenSource();
-            SetStatus("loading", "Memuat " + model.Name + "...");
+            SetStatus("loading", () => L.T("status.loading", model.Name));
             try
             {
                 await engine.StartAsync(model, settings, loading.Token);
                 settings.LastModel = model.Path;
                 settings.Save();
-                SetStatus("ready", "Siap" + (engine.HasVision ? " • vision" : "") + (settings.UseGpu ? " • GPU" : " • CPU"));
+                string suffix = (engine.HasVision ? " • vision" : "") + (settings.UseGpu ? " • GPU" : " • CPU");
+                SetStatus("ready", () => L.T("status.ready") + suffix);
             }
             catch (OperationCanceledException)
             {
-                SetStatus("offline", "Offline");
+                SetStatus("offline", () => L.T("status.offline"));
             }
             catch (Exception)
             {
-                SetStatus("error", "Gagal memuat model");
+                SetStatus("error", () => L.T("status.loadFailed"));
                 throw;
             }
             finally
@@ -247,11 +268,11 @@ namespace OpenChatter2._0.Host
         private void DeleteModel(LocalModel model)
         {
             if (generation != null || loading != null || download != null)
-                throw new InvalidOperationException("Tunggu proses yang berjalan selesai.");
+                throw new InvalidOperationException(L.T("err.waitProcess"));
             if (engine.Model != null && engine.Model.Path == model.Path)
             {
                 engine.Stop();
-                SetStatus("offline", "Offline");
+                SetStatus("offline", () => L.T("status.offline"));
             }
             // Hanya file yang dipilih; mmproj dan file lain di folder dibiarkan.
             File.Delete(model.Path);
@@ -260,9 +281,9 @@ namespace OpenChatter2._0.Host
         private async Task DownloadAsync(string repo, string file, string mmproj)
         {
             if (download != null)
-                throw new InvalidOperationException("Masih ada unduhan lain yang berjalan.");
+                throw new InvalidOperationException(L.T("err.downloadBusy"));
             if (!HuggingFace.IsRepoId(repo) || string.IsNullOrEmpty(file))
-                throw new ArgumentException("Repo atau file tidak valid.");
+                throw new ArgumentException(L.T("err.badRepoOrFile"));
 
             // Tanpa mmproj yang disebut, pilih projector F16 dari repo bila ada (untuk gambar).
             if (mmproj == null)
@@ -279,7 +300,7 @@ namespace OpenChatter2._0.Host
                     settings.EffectiveModelsFolder, progress, token));
             if (saved == null)
                 return;
-            emit("toast", Path.GetFileName(saved) + " selesai diunduh.");
+            emit("toast", L.T("download.finished", Path.GetFileName(saved)));
             if (!engine.IsReady && generation == null && loading == null &&
                 File.Exists(LlamaEngine.ResolveServerPath(settings)))
                 await LoadModelAsync(FindModel(saved));
@@ -298,7 +319,7 @@ namespace OpenChatter2._0.Host
                         percent = p.Percent, speed = p.BytesPerSecond
                     });
             });
-            emit("download", new { active = true, status = "Menyiapkan unduhan...", received = 0, total = 0, percent = 0, speed = 0 });
+            emit("download", new { active = true, status = L.T("download.preparing"), received = 0, total = 0, percent = 0, speed = 0 });
             try
             {
                 await work(progress, current.Token);
@@ -334,7 +355,7 @@ namespace OpenChatter2._0.Host
         {
             title = (title ?? "").Trim();
             if (title.Length == 0)
-                throw new ArgumentException("Judul tidak boleh kosong.");
+                throw new ArgumentException(L.T("err.titleEmpty"));
             var chat = Find(id);
             chat.Title = title.Length > 80 ? title.Substring(0, 80) : title;
             store.Save(chat);
@@ -361,25 +382,25 @@ namespace OpenChatter2._0.Host
         {
             text = (text ?? "").Trim();
             if (generation != null)
-                throw new InvalidOperationException("Model masih menjawab di chat lain. Tunggu atau hentikan dulu.");
+                throw new InvalidOperationException(L.T("err.busyOtherChat"));
             if (!engine.IsReady || loading != null)
-                throw new InvalidOperationException("Model belum siap.");
+                throw new InvalidOperationException(L.T("err.notReady"));
             if (image != null)
             {
                 if (image.Length > MaxImageLength || !ImagePattern.IsMatch(image))
-                    throw new ArgumentException("Gambar tidak valid atau terlalu besar.");
+                    throw new ArgumentException(L.T("err.badImage"));
                 if (!engine.HasVision)
-                    throw new InvalidOperationException("Model ini tidak bisa membaca gambar. Pilih model berlabel [vision].");
+                    throw new InvalidOperationException(L.T("image.noVision"));
             }
             if (text.Length == 0 && image == null)
-                throw new ArgumentException("Pesan kosong.");
+                throw new ArgumentException(L.T("err.emptyMessage"));
 
             var chat = string.IsNullOrEmpty(chatId) ? ChatStore.Create(MakeTitle(text)) : store.Get(chatId);
 
             // Bila aplikasi sempat mati saat menjawab, jaga urutan user/assistant tetap berselang-seling.
             var last = chat.Messages.LastOrDefault();
             if (last != null && last.Role == "user")
-                chat.Messages.Add(new ChatMessage("assistant", "") { Note = "Tidak ada jawaban." });
+                chat.Messages.Add(new ChatMessage("assistant", "") { Note = L.T("note.noAnswer") });
 
             var message = new ChatMessage("user", text, image);
             chat.Messages.Add(message);
@@ -405,14 +426,14 @@ namespace OpenChatter2._0.Host
             }
             catch (OperationCanceledException)
             {
-                note = "Dihentikan.";
+                note = L.T("note.stopped");
             }
             catch (Exception ex)
             {
                 // Batas teratas proses latar: error ditampilkan di chat, bukan menjatuhkan aplikasi.
                 Trace.WriteLine(ex);
                 note = ex is HttpRequestException || ex is IOException
-                    ? "Koneksi ke engine llama.cpp terputus. Klik muat ulang."
+                    ? L.T("note.connectionLost")
                     : ex.Message;
             }
             finally
@@ -435,7 +456,7 @@ namespace OpenChatter2._0.Host
         {
             string content = current.Answer.ToString().Trim();
             if (content.Length == 0 && note == null)
-                note = "Model tidak memberikan jawaban. Coba lagi.";
+                note = L.T("note.emptyAnswer");
             var message = new ChatMessage("assistant", content) { Note = note };
             current.Chat.Messages.Add(message);
             current.Chat.UpdatedAt = DateTime.Now;
@@ -445,7 +466,7 @@ namespace OpenChatter2._0.Host
             }
             catch (Exception ex) when (ex is IOException || ex is UnauthorizedAccessException)
             {
-                emit("toast", "Chat gagal disimpan: " + ex.Message);
+                emit("toast", L.T("err.saveChat", ex.Message));
             }
             return message;
         }
@@ -454,7 +475,7 @@ namespace OpenChatter2._0.Host
         {
             string line = (text ?? "").Split('\n')[0].Trim();
             if (line.Length == 0)
-                return "Chat gambar";
+                return L.T("chat.imageTitle");
             return line.Length > 48 ? line.Substring(0, 48).TrimEnd() + "…" : line;
         }
 
@@ -511,6 +532,8 @@ namespace OpenChatter2._0.Host
         {
             return new
             {
+                language = L.Current.Code,
+                languages = L.All.Select(l => new { code = l.Code, name = l.Name }),
                 searchMode = (int)settings.SearchMode,
                 useGpu = settings.UseGpu,
                 thinking = settings.EnableThinking,
@@ -526,15 +549,15 @@ namespace OpenChatter2._0.Host
         private async Task SaveSettingsAsync(JObject args)
         {
             if (generation != null || loading != null || download != null)
-                throw new InvalidOperationException("Tunggu jawaban atau unduhan selesai sebelum menyimpan.");
+                throw new InvalidOperationException(L.T("err.waitBeforeSave"));
 
             string before = EngineSignature();
             string folder = (string)args["modelsFolder"] ?? "";
             string server = (string)args["serverPath"] ?? "";
             if (folder != "" && folder != settings.EffectiveModelsFolder && folder != pickedModelsFolder)
-                throw new ArgumentException("Pilih folder model lewat tombol Pilih.");
+                throw new ArgumentException(L.T("err.pickFolder"));
             if (server != "" && server != settings.CustomServerPath && server != pickedServerPath)
-                throw new ArgumentException("Pilih llama-server.exe lewat tombol Pilih.");
+                throw new ArgumentException(L.T("err.pickServer"));
 
             settings.UseGpu = (bool)args["useGpu"];
             settings.EnableThinking = (bool)args["thinking"];
@@ -544,7 +567,18 @@ namespace OpenChatter2._0.Host
             settings.Threads = Math.Max(1, Math.Min(Environment.ProcessorCount, (int)args["threads"]));
             settings.ModelsFolder = folder == AppPaths.DefaultModelsDir ? "" : folder;
             settings.CustomServerPath = server;
+            string language = (string)args["language"];
+            bool languageChanged = language != L.Current.Code && L.All.Any(l => l.Code == language);
+            if (languageChanged)
+                settings.Language = language;
             settings.Save();
+
+            if (languageChanged)
+            {
+                L.Use(language);
+                emit("language", new { language = LanguageView(), recommended = RecommendedView() });
+                emit("status", StatusView());
+            }
 
             if (before != EngineSignature() || !engine.IsReady)
                 await ReloadAsync();
@@ -577,14 +611,36 @@ namespace OpenChatter2._0.Host
             Process.Start("explorer.exe", "\"" + folder + "\"");
         }
 
-        /// <summary>Hanya http/https; teks dari model tidak boleh bisa membuka file atau protokol lain.</summary>
+        private const string AuthorEmailLink = "mailto:andi.arsal@outlook.co.id";
+
+        /// <summary>
+        /// Hanya http/https, ditambah satu alamat email pembuat di halaman Tentang;
+        /// teks dari model tidak boleh bisa membuka file atau protokol lain.
+        /// </summary>
         public static void OpenWebLink(string url)
         {
-            Uri uri;
-            if (!Uri.TryCreate(url, UriKind.Absolute, out uri) ||
-                (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
-                return;
-            Process.Start(new ProcessStartInfo(uri.AbsoluteUri) { UseShellExecute = true });
+            string target;
+            if (url == AuthorEmailLink)
+            {
+                target = AuthorEmailLink;
+            }
+            else
+            {
+                Uri uri;
+                if (!Uri.TryCreate(url, UriKind.Absolute, out uri) ||
+                    (uri.Scheme != Uri.UriSchemeHttp && uri.Scheme != Uri.UriSchemeHttps))
+                    return;
+                target = uri.AbsoluteUri;
+            }
+            try
+            {
+                Process.Start(new ProcessStartInfo(target) { UseShellExecute = true });
+            }
+            catch (System.ComponentModel.Win32Exception ex)
+            {
+                // Mis. belum ada aplikasi email di Windows.
+                throw new InvalidOperationException(ex.Message, ex);
+            }
         }
 
         private object StatusView()
@@ -592,12 +648,12 @@ namespace OpenChatter2._0.Host
             return new
             {
                 state = statusState,
-                text = statusText,
+                text = statusText(),
                 vision = engine.IsReady && engine.HasVision
             };
         }
 
-        private void SetStatus(string state, string text)
+        private void SetStatus(string state, Func<string> text)
         {
             statusState = state;
             statusText = text;
@@ -610,7 +666,7 @@ namespace OpenChatter2._0.Host
             var running = generation;
             generation = null;
             if (running?.Chat != null)
-                Finish(running, "Dihentikan karena aplikasi ditutup.");
+                Finish(running, L.T("note.closed"));
             // Engine dimatikan dulu, baru dibatalkan: koneksi streaming yang sudah putus
             // tidak mungkin menahan thread UI saat dibatalkan.
             engine.Dispose();

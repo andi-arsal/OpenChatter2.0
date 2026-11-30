@@ -17,7 +17,31 @@ const state = {
   download: null,
   image: null,
   chatsFolder: "",
+  language: "id",
+  strings: {},
+  engineBuild: "",
 };
+
+/* ================= bahasa ================= */
+
+/** Teks antarmuka; {0}, {1} diisi dari argumen. */
+function t(key, ...args) {
+  return (state.strings[key] ?? key).replace(/\{(\d)\}/g, (match, i) => (i < args.length ? args[i] : match));
+}
+
+function applyLanguage(language) {
+  state.language = language.code;
+  state.strings = Object.fromEntries(language.strings);
+  document.documentElement.lang = language.code;
+  document.documentElement.dir = language.rtl ? "rtl" : "ltr";
+  for (const [attribute, property] of [["data-i18n", "textContent"], ["data-i18n-title", "title"],
+    ["data-i18n-placeholder", "placeholder"], ["data-i18n-alt", "alt"]]) {
+    for (const element of document.querySelectorAll(`[${attribute}]`))
+      element[property] = t(element.getAttribute(attribute));
+  }
+  $("serverPathLabel").textContent = t("settings.serverPath", state.engineBuild);
+  $("hfStatus").textContent = t("models.hfHint");
+}
 
 /* ================= jembatan ke C# ================= */
 
@@ -63,6 +87,16 @@ bridge?.addEventListener("message", ({ data }) => {
 });
 
 const events = {
+  async language({ language, recommended }) {
+    applyLanguage(language);
+    state.recommended = recommended;
+    renderRecommended();
+    renderModels();
+    renderStatus();
+    renderDownload();
+    renderChatList();
+    if (state.chatId && !state.generation) await openChat(state.chatId);
+  },
   status(status) {
     state.status = status;
     renderStatus();
@@ -162,7 +196,7 @@ function copyButton(label, getText) {
   const element = button("", label, async () => {
     await run(async () => {
       await navigator.clipboard.writeText(getText());
-      element.textContent = "Tersalin ✓";
+      element.textContent = t("msg.copied");
       setTimeout(() => (element.textContent = label), 1800);
     });
   });
@@ -192,7 +226,7 @@ function renderMarkdown(target, markdown) {
 
     const block = create("div", "code-block");
     const head = create("div", "code-head");
-    head.append(create("span", "", language || "kode"), copyButton("Salin kode", () => code.textContent));
+    head.append(create("span", "", language || t("msg.code")), copyButton(t("msg.copyCode"), () => code.textContent));
     pre.replaceWith(block);
     block.append(head, pre);
   }
@@ -201,6 +235,9 @@ function renderMarkdown(target, markdown) {
     table.replaceWith(wrap);
     wrap.append(table);
   }
+  // Arah teks mengikuti isi tiap blok, jadi jawaban Arab dan Latin sama-sama terbaca benar.
+  for (const element of target.querySelectorAll("p, li, h1, h2, h3, h4, blockquote, ul, ol, th, td"))
+    element.dir = "auto";
 }
 
 /* ================= pesan ================= */
@@ -220,7 +257,7 @@ function messageElement(message) {
     if (message.image && message.image.startsWith("data:image/")) {
       const image = create("img");
       image.src = message.image;
-      image.alt = "Gambar terlampir";
+      image.alt = t("msg.attachedImage");
       image.addEventListener("load", () => state.stick && scrollToEnd());
       image.addEventListener("click", () => {
         $("imageViewerImage").src = message.image;
@@ -228,7 +265,11 @@ function messageElement(message) {
       });
       element.append(image);
     }
-    if (message.content) element.append(create("div", "bubble", message.content));
+    if (message.content) {
+      const bubble = create("div", "bubble", message.content);
+      bubble.dir = "auto";
+      element.append(bubble);
+    }
     return element;
   }
 
@@ -242,7 +283,7 @@ function messageElement(message) {
   if (message.note) content.append(create("div", "note", "⚠ " + message.note));
   if (message.content) {
     const tools = create("div", "message-tools");
-    tools.append(copyButton("Salin jawaban", () => message.content));
+    tools.append(copyButton(t("msg.copyAnswer"), () => message.content));
     content.append(tools);
   }
   return element;
@@ -330,11 +371,11 @@ function updateSummary(summary) {
 function groupName(date) {
   const day = (d) => new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
   const age = Math.round((day(new Date()) - day(date)) / 86400000);
-  if (age <= 0) return "Hari ini";
-  if (age === 1) return "Kemarin";
-  if (age <= 7) return "7 hari terakhir";
-  if (age <= 30) return "30 hari terakhir";
-  return date.toLocaleDateString("id-ID", { month: "long", year: "numeric" });
+  if (age <= 0) return t("date.today");
+  if (age === 1) return t("date.yesterday");
+  if (age <= 7) return t("date.week");
+  if (age <= 30) return t("date.month");
+  return date.toLocaleDateString(state.language, { month: "long", year: "numeric" });
 }
 
 function renderChatList() {
@@ -353,18 +394,19 @@ function renderChatList() {
     if (chat.id === state.generation?.chatId) item.classList.add("generating");
     const title = button("title", chat.title, () => openChat(chat.id));
     title.title = chat.title;
+    title.dir = "auto";
 
     const rename = button("icon-button tool", undefined, () => startRename(item, chat));
-    rename.title = "Ganti nama";
+    rename.title = t("chat.rename");
     rename.append(icon("edit"));
     const remove = button("icon-button tool", undefined, () => deleteChat(chat));
-    remove.title = "Hapus chat";
+    remove.title = t("chat.delete");
     remove.append(icon("trash"));
 
     item.append(title, rename, remove);
     nodes.push(item);
   }
-  if (!nodes.length) nodes.push(create("div", "group-title", filter ? "Tidak ditemukan" : "Belum ada chat"));
+  if (!nodes.length) nodes.push(create("div", "group-title", t(filter ? "chat.notFound" : "chat.empty")));
   list.replaceChildren(...nodes);
 }
 
@@ -396,7 +438,7 @@ function startRename(item, chat) {
 }
 
 async function deleteChat(chat) {
-  if (!(await ask("Hapus chat?", `"${chat.title}" akan dipindahkan ke Recycle Bin.`, "Hapus", true))) return;
+  if (!(await ask(t("chat.deleteTitle"), t("chat.deleteText", chat.title), t("common.delete"), true))) return;
   const chats = await run(() => call("chat.delete", { id: chat.id }));
   if (!chats) return;
   state.chats = chats;
@@ -414,10 +456,10 @@ function renderComposer() {
 
   const send = $("sendButton");
   send.replaceChildren(icon(here ? "stop" : "send"));
-  send.title = here ? "Hentikan" : "Kirim";
+  send.title = t(here ? "composer.stop" : "composer.send");
   send.disabled = here ? false : generating || state.sending || !ready || !hasText;
 
-  $("composerHint").textContent = generating && !here ? "Model sedang menjawab di chat lain" : "";
+  $("composerHint").textContent = generating && !here ? t("composer.busy") : "";
   $("modelSelect").disabled = generating || state.status.state === "loading" || !state.models.items.length;
   $("reloadButton").disabled = generating || state.status.state === "loading";
 }
@@ -480,7 +522,7 @@ function setImage(dataUrl) {
 async function attachFile(file) {
   if (!file || !file.type.startsWith("image/")) return;
   if (!state.status.vision) {
-    toast("Model ini tidak bisa membaca gambar. Pilih model berlabel [vision].", true);
+    toast(t("image.noVision"), true);
     return;
   }
   await run(async () => {
@@ -488,7 +530,7 @@ async function attachFile(file) {
     try {
       bitmap = await createImageBitmap(file);
     } catch {
-      throw new Error("File gambar tidak bisa dibuka.");
+      throw new Error(t("image.cantOpen"));
     }
     const scale = Math.min(1, 1280 / Math.max(bitmap.width, bitmap.height));
     const canvas = create("canvas");
@@ -514,18 +556,18 @@ function renderStatus() {
   const banner = $("banner");
   banner.hidden = kind !== "engine-missing" && kind !== "no-model";
   if (kind === "engine-missing") {
-    $("bannerText").textContent = text + ". Diunduh dari GitHub (±38 MB).";
-    $("bannerButton").textContent = "Pasang engine";
+    $("bannerText").textContent = t("banner.engineSize", text);
+    $("bannerButton").textContent = t("banner.installEngine");
   } else if (kind === "no-model") {
-    $("bannerText").textContent = "Belum ada model. Unduh dulu dari Hugging Face.";
-    $("bannerButton").textContent = "Buka Model Manager";
+    $("bannerText").textContent = t("banner.noModel");
+    $("bannerButton").textContent = t("banner.openModels");
   }
   $("bannerButton").disabled = !!state.download;
   renderComposer();
 }
 
 function gigabytes(bytes) {
-  return (bytes / 1073741824).toLocaleString("id-ID", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " GB";
+  return (bytes / 1073741824).toLocaleString(state.language, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) + " GB";
 }
 
 function renderModels() {
@@ -537,13 +579,12 @@ function renderModels() {
     option.value = model.path;
     return option;
   }));
-  if (!items.length) select.append(create("option", "", "Belum ada model"));
+  if (!items.length) select.append(create("option", "", t("models.none")));
   else if (items.some((m) => m.path === current)) select.value = current;
 
   if (ramTotal) {
-    const format = (n) => n.toLocaleString("id-ID", { maximumFractionDigits: 1 });
-    $("ramInfo").textContent =
-      `RAM untuk Windows: ${format(ramTotal)} GB • Bebas sekarang: ${format(ramFree)} GB • Butuh RAM ≈ ukuran unduhan + 1,5 GB`;
+    const format = (n) => n.toLocaleString(state.language, { maximumFractionDigits: 1 });
+    $("ramInfo").textContent = t("models.ram", format(ramTotal), format(ramFree));
   }
 
   const rows = items.map((model) => {
@@ -551,17 +592,18 @@ function renderModels() {
     const info = create("div", "info");
     info.append(create("strong", "", model.name),
       create("small", "", gigabytes(model.size) + (model.vision ? " • vision" : "") + " • " + model.path));
-    const use = button("button primary", model.path === loaded ? "Dipakai" : "Gunakan", () => useModel(model.path));
+    const use = button("button primary", t(model.path === loaded ? "models.inUse" : "models.use"), () => useModel(model.path));
     use.disabled = model.path === loaded;
-    const remove = button("button", "Hapus", async () => {
-      if (!(await ask("Hapus model?", "File ini akan dihapus permanen:\n" + model.path, "Hapus", true))) return;
+    const remove = button("button", t("common.delete"), async () => {
+      const text = t("models.deleteText") + "\n" + model.path;
+      if (!(await ask(t("models.deleteTitle"), text, t("common.delete"), true))) return;
       const models = await run(() => call("model.delete", { path: model.path }), $("modelsError"));
       if (models) events.models(models);
     });
     card.append(info, use, remove);
     return card;
   });
-  $("localList").replaceChildren(...(rows.length ? rows : [create("p", "muted", "Belum ada model di folder model.")]));
+  $("localList").replaceChildren(...(rows.length ? rows : [create("p", "muted", t("models.noneInFolder"))]));
   renderComposer();
 }
 
@@ -592,7 +634,7 @@ function renderDownload() {
     }
     if (!box.firstChild) {
       const line = create("div", "line");
-      line.append(create("span", "label"), button("button", "Batal", () => run(() => call("download.cancel"))));
+      line.append(create("span", "label"), button("button", "", () => run(() => call("download.cancel"))));
       const bar = create("progress");
       bar.max = 100;
       box.append(line, bar);
@@ -601,6 +643,7 @@ function renderDownload() {
     if (download.total > 1)
       text += ` • ${gigabytes(download.received)} / ${gigabytes(download.total)} • ${(download.speed / 1048576).toFixed(1)} MB/s`;
     box.querySelector(".label").textContent = text;
+    box.querySelector("button").textContent = t("common.cancel");
     box.querySelector("progress").value = download.percent;
   }
   for (const element of document.querySelectorAll(".download-start")) element.disabled = !!download;
@@ -612,8 +655,8 @@ function renderRecommended() {
     const card = create("div", "card");
     const info = create("div", "info");
     info.append(create("strong", "", model.name), create("div", "", model.description),
-      create("small", "", `${model.repo} • ${model.file} • ±${model.gb.toLocaleString("id-ID")} GB`));
-    const get = button("button primary download-start", "Unduh", () => startDownload(model.repo, model.file, model.mmproj));
+      create("small", "", `${model.repo} • ${model.file} • ±${model.gb.toLocaleString(state.language)} GB`));
+    const get = button("button primary download-start", t("common.download"), () => startDownload(model.repo, model.file, model.mmproj));
     get.disabled = !!state.download;
     card.append(info, get);
     return card;
@@ -633,10 +676,10 @@ async function searchHuggingFace(query) {
     showFiles(query);
     return;
   }
-  $("hfStatus").textContent = "Mencari...";
+  $("hfStatus").textContent = t("models.searching");
   const repos = await run(() => call("hf.search", { query }), $("modelsError"));
   if (request !== hfRequest) return;
-  $("hfStatus").textContent = repos ? `${repos.length} repo ditemukan (paling banyak diunduh dulu).` : "Gagal mencari.";
+  $("hfStatus").textContent = repos ? t("models.found", repos.length) : t("models.searchFailed");
   showRepos(repos || []);
 }
 
@@ -654,14 +697,14 @@ function showRepos(repos) {
 async function showFiles(repo) {
   const request = ++hfRequest;
   $("hfFiles").replaceChildren();
-  $("hfStatus").textContent = `Mengambil daftar file ${repo}...`;
+  $("hfStatus").textContent = t("models.fetchingFiles", repo);
   const files = await run(() => call("hf.files", { repo }), $("modelsError"));
   if (request !== hfRequest || !files) return;
   const models = files.filter((f) => !/mmproj/i.test(f.path));
-  $("hfStatus").textContent = `${repo}: ${models.length} file GGUF. Klik file untuk mengunduh.`;
+  $("hfStatus").textContent = t("models.fileCount", repo, models.length);
   $("hfFiles").replaceChildren(...models.map((file) => {
     const item = button("download-start", `${gigabytes(file.size)}  •  ${file.path}`, async () => {
-      if (await ask("Unduh model?", `${repo}\n${file.path}\n${gigabytes(file.size)}`, "Unduh"))
+      if (await ask(t("models.downloadTitle"), `${repo}\n${file.path}\n${gigabytes(file.size)}`, t("common.download")))
         startDownload(repo, file.path, null);
     });
     item.disabled = !!state.download;
@@ -685,6 +728,13 @@ async function openSettings() {
   const settings = await run(() => call("settings.get"));
   if (!settings) return;
   state.settings = settings;
+  $("setLanguage").replaceChildren(...settings.languages.map((language) => {
+    const option = create("option", "", language.name);
+    option.value = language.code;
+    option.lang = language.code;
+    return option;
+  }));
+  $("setLanguage").value = settings.language;
   $("setGpu").checked = settings.useGpu;
   $("setThinking").checked = settings.thinking;
   fillSelect($("setContext"), settings.contextSizes, settings.contextSize);
@@ -699,8 +749,9 @@ async function saveSettings(event) {
   event.preventDefault();
   const save = $("saveSettingsButton");
   save.disabled = true;
-  save.textContent = "Menyimpan...";
+  save.textContent = t("common.saving");
   const result = await run(() => call("settings.save", {
+    language: $("setLanguage").value,
     useGpu: $("setGpu").checked,
     thinking: $("setThinking").checked,
     contextSize: Number($("setContext").value),
@@ -709,11 +760,11 @@ async function saveSettings(event) {
     serverPath: $("setServerPath").value,
   }), $("settingsError"));
   save.disabled = false;
-  save.textContent = "Simpan";
+  save.textContent = t("common.save");
   if (!result) return;
   state.settings = result;
   $("settingsDialog").close();
-  toast("Pengaturan disimpan.");
+  toast(t("settings.saved"));
 }
 
 /* ================= pasang event ================= */
@@ -840,9 +891,11 @@ async function start() {
     settings: data.settings,
     models: data.models,
     status: data.status,
+    engineBuild: data.engineBuild,
   });
+  applyLanguage(data.language);
   $("searchMode").value = data.settings.searchMode;
-  $("engineBuild").textContent = $("aboutBuild").textContent = data.engineBuild;
+  $("aboutBuild").textContent = data.engineBuild;
   $("aboutChatsFolder").textContent = data.chatsFolder;
   renderRecommended();
   renderModels();

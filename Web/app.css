@@ -24,6 +24,14 @@ body {
   user-select: none;
 }
 
+/* Font bawaan Windows per aksara; atribut lang juga memilih bentuk huruf Han yang tepat. */
+body:lang(zh-Hans) { font-family: "Segoe UI", "Microsoft YaHei UI", sans-serif; }
+body:lang(zh-Hant) { font-family: "Segoe UI", "Microsoft JhengHei UI", sans-serif; }
+body:lang(ja) { font-family: "Segoe UI", "Yu Gothic UI", "Meiryo", sans-serif; }
+body:lang(ko) { font-family: "Segoe UI", "Malgun Gothic", sans-serif; }
+body:lang(th) { font-family: "Segoe UI", "Leelawadee UI", sans-serif; }
+body:lang(hi) { font-family: "Segoe UI", "Nirmala UI", sans-serif; }
+
 .sprite { display: none; }
 
 svg {
@@ -69,11 +77,11 @@ option { background: var(--surface); }
   display: flex; flex-direction: column;
   padding: 10px; gap: 8px;
   overflow: hidden;
-  transition: margin-left .25s ease;
+  transition: margin .25s ease;
 }
-#app.sidebar-closed #sidebar { margin-left: -268px; visibility: hidden; transition: margin-left .25s ease, visibility 0s .25s; }
+#app.sidebar-closed #sidebar { margin-inline-start: -268px; visibility: hidden; transition: margin .25s ease, visibility 0s .25s; }
 
-.side-button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; text-align: left; transition: background .15s; }
+.side-button { display: flex; align-items: center; gap: 10px; width: 100%; padding: 8px 10px; border-radius: 8px; text-align: start; transition: background .15s; }
 .side-button:hover { background: var(--surface); }
 .side-button.primary { border: 1px solid var(--line); }
 
@@ -84,12 +92,12 @@ option { background: var(--surface); }
 
 .chat-item { display: flex; align-items: center; border-radius: 8px; position: relative; animation: fade .2s ease; }
 .chat-item:hover, .chat-item.active { background: var(--surface); }
-.chat-item .title { flex: 1; min-width: 0; padding: 7px 10px; text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
+.chat-item .title { flex: 1; min-width: 0; padding: 7px 10px; text-align: start; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 14px; }
 .chat-item .tool { display: none; width: 28px; height: 28px; }
 .chat-item:hover .tool, .chat-item:focus-within .tool { display: inline-grid; }
 .chat-item .tool svg { width: 15px; height: 15px; }
 .chat-item input { flex: 1; margin: 2px; padding: 4px 8px; font-size: 14px; }
-.chat-item.generating .title::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; }
+.chat-item.generating .title::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-inline-end: 7px; border-radius: 50%; background: var(--accent); animation: pulse 1.2s infinite; }
 
 .side-footer { border-top: 1px solid var(--line); padding-top: 8px; }
 
@@ -98,7 +106,7 @@ main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 #modelSelect { max-width: 360px; font-size: 14px; }
 
-.status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-left: auto; min-width: 0; }
+.status { display: flex; align-items: center; gap: 8px; font-size: 13px; font-weight: 600; margin-inline-start: auto; min-width: 0; }
 #statusText { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .status .dot { width: 9px; height: 9px; border-radius: 50%; background: currentColor; box-shadow: 0 0 8px currentColor; animation: pulse 1.6s infinite; flex: none; }
 .status.ready { color: #4ade80; }
@@ -131,17 +139,17 @@ header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .markdown h1 { font-size: 22px; }
 .markdown h2 { font-size: 19px; }
 .markdown h3 { font-size: 17px; }
-.markdown ul, .markdown ol { padding-left: 24px; }
+.markdown ul, .markdown ol { padding-inline-start: 24px; }
 .markdown li { margin: 4px 0; }
 .markdown a { color: #6cb6ff; cursor: pointer; }
-.markdown blockquote { border-left: 3px solid var(--line); padding-left: 12px; color: var(--muted); font-size: 14px; }
+.markdown blockquote { border-inline-start: 3px solid var(--line); padding-inline-start: 12px; color: var(--muted); font-size: 14px; }
 .markdown :not(pre) > code { background: var(--surface); border-radius: 5px; padding: 1px 5px; font: 13.5px Consolas, monospace; }
 .markdown hr { border: 0; border-top: 1px solid var(--line); }
 .markdown .table-wrap { overflow-x: auto; }
 .markdown table { border-collapse: collapse; }
-.markdown th, .markdown td { border: 1px solid var(--line); padding: 6px 11px; text-align: left; }
+.markdown th, .markdown td { border: 1px solid var(--line); padding: 6px 11px; text-align: start; }
 
-.code-block { background: #0d1117; border-radius: 10px; overflow: hidden; }
+.code-block { background: #0d1117; border-radius: 10px; overflow: hidden; direction: ltr; text-align: left; }
 .code-head { display: flex; justify-content: space-between; align-items: center; padding: 4px 8px 4px 14px; background: #2a2a2a; font-size: 12px; color: var(--muted); user-select: none; }
 .code-head button { padding: 3px 8px; border-radius: 6px; }
 .code-head button:hover { background: var(--hover); color: var(--text); }
@@ -173,14 +181,14 @@ footer { width: 100%; max-width: 816px; margin: 0 auto; padding: 0 18px 8px; }
 .search-mode { display: flex; align-items: center; gap: 4px; color: var(--muted); }
 .search-mode select { border: 0; background: transparent; font-size: 13px; padding: 4px; cursor: pointer; }
 .search-mode:hover { color: var(--text); }
-#composerHint { flex: 1; min-width: 0; font-size: 12.5px; color: var(--warning); text-align: right; }
+#composerHint { flex: 1; min-width: 0; font-size: 12.5px; color: var(--warning); text-align: end; }
 #sendButton { width: 36px; height: 36px; border-radius: 50%; background: #fff; color: #111; display: grid; place-items: center; flex: none; transition: transform .12s, opacity .15s; }
 #sendButton:hover:enabled { transform: scale(1.07); }
 #sendButton:disabled { opacity: .25; }
 
 #attachment { position: relative; display: inline-block; margin: 2px 4px 8px; animation: rise .25s ease; }
 #attachment img { height: 74px; max-width: 180px; object-fit: cover; border-radius: 10px; display: block; }
-#attachment button { position: absolute; top: -8px; right: -8px; width: 22px; height: 22px; border-radius: 50%; background: #111; }
+#attachment button { position: absolute; top: -8px; inset-inline-end: -8px; width: 22px; height: 22px; border-radius: 50%; background: #111; }
 #attachment button svg { width: 12px; height: 12px; }
 
 .disclaimer { text-align: center; font-size: 11.5px; color: var(--muted); margin-top: 6px; }
@@ -203,7 +211,7 @@ dialog.wide { width: min(820px, 94vw); height: min(640px, 92vh); }
 dialog h2 { font-size: 19px; }
 dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 .dialog-head { display: flex; justify-content: space-between; align-items: center; }
-.dialog-body { overflow-y: auto; flex: 1; min-height: 0; padding-right: 4px; }
+.dialog-body { overflow-y: auto; flex: 1; min-height: 0; padding-inline-end: 4px; }
 #settingsForm > * + *, .dialog-body [data-panel] > * + * { margin-top: 10px; }
 #recommendedList > * + *, #localList > * + * { margin-top: 8px; }
 .actions { display: flex; justify-content: flex-end; gap: 10px; }
@@ -232,9 +240,13 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 .card small { display: block; color: var(--muted); font-size: 12px; overflow-wrap: anywhere; }
 
 .list { height: 300px; overflow-y: auto; border: 1px solid var(--line); border-radius: 10px; padding: 4px; }
-.list button { display: block; width: 100%; text-align: left; padding: 6px 9px; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
+.list button { display: block; width: 100%; text-align: start; padding: 6px 9px; border-radius: 6px; font-size: 13px; overflow-wrap: anywhere; }
 .list button:hover:enabled, .list button.active { background: var(--surface); }
 
+.social { display: flex; gap: 6px; margin-top: 8px; }
+.social a { color: var(--muted); border: 1px solid var(--line); transition: color .15s, background .15s; }
+.social a:hover { color: var(--accent); background: var(--surface); }
+.social svg { width: 18px; height: 18px; }
 .about { display: flex; gap: 18px; align-items: center; }
 .about img { width: 110px; height: 120px; object-fit: cover; border-radius: 12px; }
 #aboutChatsFolder { user-select: text; overflow-wrap: anywhere; }
@@ -242,12 +254,12 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 #imageViewer { position: fixed; inset: 0; background: rgba(0,0,0,.9); display: grid; place-items: center; z-index: 50; cursor: zoom-out; animation: fade .2s ease; }
 #imageViewer img { max-width: 92vw; max-height: 92vh; border-radius: 10px; }
 
-#toasts { position: fixed; inset: auto 18px 18px auto; background: none; border: 0; overflow: visible; color: var(--text); }
-.toast { background: #111; border: 1px solid var(--line); border-left: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-top: 8px; max-width: 380px; font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: slide-in .3s ease; }
-.toast.error { border-left-color: var(--danger); color: var(--text); }
+#toasts { position: fixed; inset: auto; bottom: 18px; inset-inline-end: 18px; background: none; border: 0; overflow: visible; color: var(--text); }
+.toast { background: #111; border: 1px solid var(--line); border-inline-start: 3px solid var(--accent); border-radius: 10px; padding: 10px 14px; margin-top: 8px; max-width: 380px; font-size: 13.5px; box-shadow: 0 8px 24px rgba(0,0,0,.5); animation: slide-in .3s ease; }
+.toast.error { border-inline-start-color: var(--danger); color: var(--text); }
 
 @media (max-width: 720px) {
-  #sidebar { position: fixed; inset: 0 auto 0 0; z-index: 20; box-shadow: 8px 0 30px rgba(0,0,0,.5); }
+  #sidebar { position: fixed; top: 0; bottom: 0; inset-inline-start: 0; z-index: 20; box-shadow: 8px 0 30px rgba(0,0,0,.5); }
   header { gap: 4px; padding: 8px; }
   .columns { grid-template-columns: 1fr; }
   .list { height: 160px; }

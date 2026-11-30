@@ -43,6 +43,16 @@ namespace OpenChatter2._0
         private AppController controller;
         private bool pageReady;
 
+        private static MessageBoxOptions ReadingOrder
+        {
+            get
+            {
+                return L.Current.RightToLeft
+                    ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign
+                    : 0;
+            }
+        }
+
         public MainForm()
         {
             AutoScaleMode = AutoScaleMode.None;
@@ -57,7 +67,7 @@ namespace OpenChatter2._0
             var screen = Screen.PrimaryScreen.WorkingArea.Size;
             Size = new Size(Math.Min(S(1180), screen.Width * 94 / 100),
                             Math.Min(S(780), screen.Height * 94 / 100));
-            MinimumSize = new Size(Math.Min(S(640), screen.Width), Math.Min(S(480), screen.Height));
+            MinimumSize = new Size(Math.Min(S(800), screen.Width), Math.Min(S(640), screen.Height));
             // Atas: judul Metro. Kanan/bawah disisakan agar pegangan resize MetroForm tidak tertutup.
             Padding = new Padding(S(6), S(62), S(8), S(14));
             Controls.Add(web);
@@ -80,17 +90,16 @@ namespace OpenChatter2._0
             }
             catch (WebView2RuntimeNotFoundException)
             {
-                if (MessageBox.Show(this,
-                        "Microsoft Edge WebView2 Runtime belum terpasang.\nBuka halaman unduhannya?",
-                        Text, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) == DialogResult.Yes)
+                if (MessageBox.Show(this, L.T("dialog.webview2Missing"), Text, MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, ReadingOrder) == DialogResult.Yes)
                     AppController.OpenWebLink("https://developer.microsoft.com/microsoft-edge/webview2/");
                 Close();
             }
             catch (Exception ex)
             {
                 // Tanpa WebView2 tidak ada tampilan sama sekali, jadi error ditunjukkan lalu keluar.
-                MessageBox.Show(this, "Gagal memulai tampilan:\n" + ex.Message, Text,
-                    MessageBoxButtons.OK, MessageBoxIcon.Error);
+                MessageBox.Show(this, L.T("dialog.startFailed") + "\n" + ex.Message, Text,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, ReadingOrder);
                 Close();
             }
         }
@@ -197,7 +206,7 @@ namespace OpenChatter2._0
             }
             catch (OperationCanceledException)
             {
-                Post(new { type = "reply", id, ok = false, cancelled = true, error = "Dibatalkan." });
+                Post(new { type = "reply", id, ok = false, cancelled = true, error = L.T("err.cancelled") });
             }
             catch (Exception ex)
             {
@@ -236,9 +245,8 @@ namespace OpenChatter2._0
         protected override void OnFormClosing(FormClosingEventArgs e)
         {
             if (e.CloseReason == CloseReason.UserClosing && controller != null && controller.IsDownloading &&
-                MessageBox.Show(this, "Unduhan masih berjalan. Tutup aplikasi?\nUnduhan bisa dilanjutkan nanti.",
-                    Text, MessageBoxButtons.YesNo, MessageBoxIcon.Question,
-                    MessageBoxDefaultButton.Button2) != DialogResult.Yes)
+                MessageBox.Show(this, L.T("dialog.closeDownloading"), Text, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, ReadingOrder) != DialogResult.Yes)
             {
                 e.Cancel = true;
                 return;

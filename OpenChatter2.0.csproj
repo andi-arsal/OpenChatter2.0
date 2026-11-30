@@ -125,8 +125,17 @@
     <Compile Include="Core\Downloader.cs" />
     <Compile Include="Core\WebSearch.cs" />
     <Compile Include="Core\HuggingFace.cs" />
+    <Compile Include="Core\L.cs" />
     <Compile Include="Core\LlamaEngine.cs" />
     <Compile Include="Core\SearchRouter.cs" />
+    <!-- Terjemahan antarmuka: satu file per bahasa -->
+    <EmbeddedResource Include="Lang\*.txt">
+      <LogicalName>lang/%(Filename).txt</LogicalName>
+      <WithCulture>false</WithCulture>
+    </EmbeddedResource>
+    <EmbeddedResource Include="MainForm.resx">
+      <DependentUpon>MainForm.cs</DependentUpon>
+    </EmbeddedResource>
     <!-- Halaman web, disajikan dari dalam exe -->
     <EmbeddedResource Include="Web\index.html">
       <LogicalName>web/index.html</LogicalName>

@@ -99,7 +99,7 @@ namespace OpenChatter2._0.Core
         {
             var conversation = index.ContainsKey(id ?? "") ? Read(PathFor(id)) : null;
             if (conversation == null)
-                throw new InvalidOperationException("Chat tidak ditemukan atau filenya rusak.");
+                throw new InvalidOperationException(L.T("err.chatMissing"));
             return conversation;
         }
 
@@ -142,7 +142,7 @@ namespace OpenChatter2._0.Core
 
                 if (messages != null && messages.Count > 0)
                 {
-                    var conversation = Create("Chat sebelumnya");
+                    var conversation = Create(L.T("chat.legacyTitle"));
                     conversation.Messages = messages;
                     conversation.UpdatedAt = updated;
                     Save(conversation);
@@ -158,7 +158,7 @@ namespace OpenChatter2._0.Core
         {
             // ID berasal dari halaman web, jadi divalidasi agar tidak bisa keluar folder.
             if (!IdPattern.IsMatch(id ?? ""))
-                throw new ArgumentException("ID chat tidak valid.");
+                throw new ArgumentException(L.T("err.badChatId"));
             return Path.Combine(Folder, id + ".json");
         }
 

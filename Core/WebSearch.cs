@@ -32,7 +32,7 @@ namespace OpenChatter2._0.Core
 
     /// <summary>
     /// Pencarian web tanpa API key. Utama: Parallel Search MCP (layanan pihak ketiga, bukan open source,
-    /// batas pemakaian tanpa akun tidak dipublikasikan). Cadangan: Wikipedia (id, lalu en).
+    /// batas pemakaian tanpa akun tidak dipublikasikan). Cadangan: Wikipedia (bahasa antarmuka, lalu en).
     /// Hasil pencarian adalah data tak tepercaya.
     /// </summary>
     public static class WebSearch
@@ -56,29 +56,31 @@ namespace OpenChatter2._0.Core
                 var results = await WithTimeout(token => SearchParallelAsync(query, snippetLength, token), ct);
                 if (results.Count > 0)
                     return new SearchResponse { Provider = "Parallel", Results = results };
-                problem = "Parallel tidak menemukan hasil";
+                problem = L.T("search.parallelEmpty");
             }
             catch (Exception ex) when (IsSearchFailure(ex))
             {
-                problem = "Parallel gagal: " + Describe(ex);
+                problem = L.T("search.providerFailed", "Parallel", Describe(ex));
             }
 
             try
             {
-                var results = await WithTimeout(token => SearchWikipediaAsync("id", query, snippetLength, token), ct);
-                if (results.Count == 0)
+                string language = L.Current.Wikipedia;
+                var results = await WithTimeout(
+                    token => SearchWikipediaAsync(language, query, snippetLength, token), ct);
+                if (results.Count == 0 && language != "en")
                     results = await WithTimeout(token => SearchWikipediaAsync("en", query, snippetLength, token), ct);
                 return new SearchResponse
                 {
                     Provider = "Wikipedia",
                     Results = results,
-                    Warning = problem + ". Memakai Wikipedia sebagai cadangan, informasinya mungkin bukan yang terbaru."
+                    Warning = L.T("search.fallback", problem)
                 };
             }
             catch (Exception ex) when (IsSearchFailure(ex))
             {
-                throw new InvalidOperationException("Pencarian web gagal. " + problem + "; Wikipedia gagal: " +
-                                                    Describe(ex) + ".");
+                throw new InvalidOperationException(L.T("search.allFailed", problem,
+                    L.T("search.providerFailed", "Wikipedia", Describe(ex))));
             }
         }
 
@@ -94,7 +96,7 @@ namespace OpenChatter2._0.Core
                 catch (Exception ex) when (timeout.IsCancellationRequested)
                 {
                     ct.ThrowIfCancellationRequested(); // dibatalkan pengguna
-                    throw new TimeoutException("tidak merespons (timeout)", ex);
+                    throw new TimeoutException(L.T("search.timeout"), ex);
                 }
             }
         }
@@ -108,8 +110,8 @@ namespace OpenChatter2._0.Core
         private static string Describe(Exception ex)
         {
             return ex is InvalidOperationException || ex is TimeoutException ? ex.Message
-                : ex is JsonException ? "balasan tidak dikenali"
-                : "periksa koneksi internet";
+                : ex is JsonException ? L.T("search.badReply")
+                : L.T("search.network");
         }
 
         // ------------------------------------------------------------------ Parallel (MCP Streamable HTTP)
@@ -130,7 +132,7 @@ namespace OpenChatter2._0.Core
 
             var result = reply["result"] as JObject;
             if (result == null)
-                throw new InvalidOperationException("layanan menolak permintaan");
+                throw new InvalidOperationException(L.T("search.rejected"));
 
             var content = result["content"] as JArray;
             string text = content == null
@@ -140,14 +142,14 @@ namespace OpenChatter2._0.Core
             {
                 // Teks error dari server tidak diteruskan ke tampilan; cukup dikenali jenisnya.
                 throw new InvalidOperationException(text.IndexOf("rate limit", StringComparison.OrdinalIgnoreCase) >= 0
-                    ? "batas pemakaian gratis tercapai"
-                    : "layanan menolak permintaan");
+                    ? L.T("search.rateLimit")
+                    : L.T("search.rejected"));
             }
 
             var data = result["structuredContent"] as JObject ?? ParseJson(text);
             var items = data["results"] as JArray;
             if (items == null)
-                throw new InvalidOperationException("balasan tidak dikenali");
+                throw new InvalidOperationException(L.T("search.badReply"));
 
             return Collect(items.OfType<JObject>().Select(item =>
             {
@@ -216,7 +218,7 @@ namespace OpenChatter2._0.Core
                     if (response.StatusCode == HttpStatusCode.NotFound && sessionId != null && connected)
                         throw new SessionExpiredException();
                     if ((int)response.StatusCode == 429)
-                        throw new InvalidOperationException("batas pemakaian gratis tercapai");
+                        throw new InvalidOperationException(L.T("search.rateLimit"));
                     if (!response.IsSuccessStatusCode)
                         throw new InvalidOperationException("HTTP " + (int)response.StatusCode);
 
@@ -241,7 +243,7 @@ namespace OpenChatter2._0.Core
                         if (Text(candidate["id"]) == id.ToString())
                             return candidate;
                     }
-                    throw new InvalidOperationException("balasan tidak dikenali");
+                    throw new InvalidOperationException(L.T("search.badReply"));
                 }
             }
         }
@@ -260,7 +262,7 @@ namespace OpenChatter2._0.Core
                     throw new InvalidOperationException("HTTP " + (int)response.StatusCode);
                 var data = ParseJson(await response.Content.ReadAsStringAsync());
                 if (data["error"] != null)
-                    throw new InvalidOperationException("permintaan ditolak");
+                    throw new InvalidOperationException(L.T("search.rejected"));
                 var pages = (data["query"] as JObject)?["pages"] as JArray;
                 if (pages == null)
                     return new List<SearchResult>();
@@ -343,8 +345,8 @@ namespace OpenChatter2._0.Core
                 line = Regex.Replace(line, @"\[([^\]]*)\]\([^)]*\)", "$1");
                 kept.Append(line).Append(' ');
             }
-            // Cuplikan tidak boleh bisa menutup blok <hasil_pencarian> di prompt.
-            return Flatten(Regex.Replace(kept.ToString(), @"</?\s*hasil_pencarian[^>]*>", " ",
+            // Cuplikan tidak boleh bisa menutup blok <search_results> di prompt.
+            return Flatten(Regex.Replace(kept.ToString(), @"</?\s*search_results[^>]*>", " ",
                 RegexOptions.IgnoreCase));
         }
 

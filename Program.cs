@@ -4,6 +4,7 @@ using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Windows.Forms;
+using OpenChatter2._0.Core;
 using OpenChatter2._0.Host;
 
 namespace OpenChatter2._0
@@ -22,9 +23,10 @@ namespace OpenChatter2._0
             mutex = new Mutex(true, "OpenChatter2.0_mutex", out createdNew);
             if (!createdNew)
             {
+                L.Use(AppSettings.Load().Language);
                 MessageBox.Show(
-                    "Aplikasi sudah berjalan.",
-                    "Informasi",
+                    L.T("dialog.alreadyRunning"),
+                    L.T("dialog.info"),
                     MessageBoxButtons.OK,
                     MessageBoxIcon.Warning);
                 return;

@@ -30,12 +30,33 @@ namespace OpenChatter2._0.Core
 
         private static readonly Regex MarkerAnywhere = new Regex(@"\[\[?\s*CARI\s*:\s*(?<q>[^\]\r\n]*)\]?\]?", Options);
 
+        // Kata kunci "butuh info terkini" untuk bahasa antarmuka lainnya.
+        private static readonly Regex FreshWords = new Regex(
+            @"(?<!\p{L})(" +
+            // Melayu, Jerman, Spanyol, Prancis, Italia, Turki
+            @"cuaca|berita|terkini|neueste[nrs]?|aktuell(e|en|er|es)?|heute|nachrichten|wetter|wechselkurs|" +
+            @"últim[oa]s?|hoy|noticias|precio|actualmente|dernières?|derniers?|aujourd['’]hui|actualités|météo|actuel(le)?|" +
+            @"ultim[eoia]|oggi|notizie|prezzo|attuale|attualmente|bugün|güncel|haber(ler)?|fiyat[ıi]?|hava durumu|döviz|" +
+            // Rusia, Yunani, Arab
+            @"сегодня|новости|последн(ий|яя|ие|юю)|курс|погода|цена|сейчас|" +
+            @"σήμερα|νέα|ειδήσεις|τιμή|καιρός|τελευταί(α|ος|ο)|" +
+            @"اليوم|أخبار|آخر|أحدث|سعر|الطقس|حالياً|حاليا" +
+            @")(?!\p{L})", Options);
+
+        // Bahasa tanpa spasi antarkata atau dengan tanda gabung: tanpa batas kata.
+        private static readonly Regex FreshScripts = new Regex(
+            "今天|今日|最新|新闻|新聞|价格|價格|天气|天氣|汇率|匯率|目前|现在|現在|" +
+            "ニュース|価格|天気|為替|" +
+            "오늘|최신|뉴스|가격|날씨|환율|현재|" +
+            "วันนี้|ล่าสุด|ข่าว|ราคา|อากาศ|ปัจจุบัน|" +
+            "आज|ताज़ा|ताजा|नवीनतम|समाचार|कीमत|मौसम|वर्तमान", Options);
+
         public static bool NeedsFreshInfo(string text, DateTime today)
         {
             // Teks panjang / berisi kode biasanya bahan tempelan, bukan pertanyaan berita.
             if (string.IsNullOrWhiteSpace(text) || text.Length > 400 || text.Contains("```"))
                 return false;
-            if (Fresh.IsMatch(text))
+            if (Fresh.IsMatch(text) || FreshWords.IsMatch(text) || FreshScripts.IsMatch(text))
                 return true;
             // Menyebut tahun berjalan atau tahun lalu.
             return Regex.IsMatch(text, @"\b(" + (today.Year - 1) + "|" + today.Year + @")\b");
@@ -64,10 +85,10 @@ namespace OpenChatter2._0.Core
 
         public static string AutoInstruction()
         {
-            return "Jika pertanyaan membutuhkan informasi terbaru (peristiwa, harga, versi, jadwal, jabatan), " +
-                   "atau menyebut nama/istilah yang tidak kamu kenal dengan pasti, JANGAN menebak. " +
-                   "Balas HANYA satu baris dengan format " + Marker + " kata kunci pencarian]] tanpa teks lain. " +
-                   "Untuk pertanyaan umum, obrolan, coding, hitungan, atau penulisan, jawab langsung seperti biasa.";
+            return "If the question needs up-to-date information (events, prices, versions, schedules, who holds " +
+                   "an office), or mentions a name or term you do not know for certain, do NOT guess. " +
+                   "Reply with ONLY one line in the form " + Marker + " search keywords]] and nothing else. " +
+                   "For general questions, small talk, coding, math, or writing, answer directly as usual.";
         }
     }
 }
