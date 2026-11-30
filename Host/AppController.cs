@@ -22,10 +22,13 @@ namespace OpenChatter2._0.Host
         private static readonly Regex ImagePattern =
             new Regex(@"^data:image/(jpeg|png);base64,[A-Za-z0-9+/]+={0,2}$");
         private static readonly int[] ContextSizes = { 4096, 8192, 16384, 32768 };
+        private static readonly double[] SpeechSpeeds = { 0.8, 0.9, 1.0, 1.1, 1.25, 1.4 };
 
         private readonly Form owner;
         private readonly Action<string, object> emit;
         private readonly LlamaEngine engine = new LlamaEngine();
+        private readonly SpeechEngine speech = new SpeechEngine(Path.Combine(AppPaths.Root, "tts"),
+            Path.Combine(Application.StartupPath, "voice"));
         private readonly ChatService chatService;
         private readonly ChatStore store;
         private AppSettings settings = AppSettings.Load();
@@ -104,6 +107,12 @@ namespace OpenChatter2._0.Host
                 case "download.cancel":
                     download?.Cancel();
                     return null;
+                case "speech.install":
+                    await InstallSpeechAsync();
+                    return SpeechView();
+                case "speech.prepare": return PrepareSpeech((string)args["text"]);
+                case "speech.synthesize":
+                    return await SynthesizeAsync((string)args["text"], (string)args["language"]);
                 case "settings.setSearchMode":
                     settings.SearchMode = (WebSearchMode)Math.Max(0, Math.Min(2, (int)args["mode"]));
                     settings.Save();
@@ -332,6 +341,52 @@ namespace OpenChatter2._0.Host
             }
         }
 
+        // ------------------------------------------------------------------ suara
+
+        private object SpeechView()
+        {
+            return new
+            {
+                supported = SpeechEngine.IsSupportedSystem,
+                installed = speech.IsInstalled,
+                voice = settings.SpeechVoice,
+                voices = SpeechEngine.Voices,
+                speed = settings.SpeechSpeed,
+                speeds = SpeechSpeeds,
+                autoRead = settings.SpeechAutoRead,
+                licenseUrl = SpeechEngine.LicenseUrl
+            };
+        }
+
+        /// <summary>Hanya dipanggil setelah pengguna menyetujui lisensi model di halaman.</summary>
+        private async Task InstallSpeechAsync()
+        {
+            if (download != null)
+                throw new InvalidOperationException(L.T("err.downloadBusy"));
+            await RunDownloadAsync((progress, token) => speech.InstallAsync(progress, token));
+            if (speech.IsInstalled)
+                emit("toast", L.T("tts.installDone"));
+        }
+
+        private object PrepareSpeech(string text)
+        {
+            string clean = SpeechText.Clean(text);
+            if (clean.Length == 0)
+                throw new InvalidOperationException(L.T("tts.nothing"));
+            string language = SpeechText.DetectLanguage(clean, L.Current.Code);
+            if (!SpeechText.IsSupported(language))
+                throw new InvalidOperationException(L.T("tts.unsupported"));
+            return new { language, chunks = SpeechText.Split(clean, language) };
+        }
+
+        private async Task<object> SynthesizeAsync(string text, string language)
+        {
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 1000 || !SpeechText.IsSupported(language))
+                throw new ArgumentException(L.T("tts.nothing"));
+            byte[] wave = await speech.SynthesizeAsync(text, language, settings.SpeechVoice, (float)settings.SpeechSpeed);
+            return new { audio = Convert.ToBase64String(wave) };
+        }
+
         // ------------------------------------------------------------------ chat
 
         private Conversation Find(string id)
@@ -535,6 +590,7 @@ namespace OpenChatter2._0.Host
                 language = L.Current.Code,
                 languages = L.All.Select(l => new { code = l.Code, name = l.Name }),
                 searchMode = (int)settings.SearchMode,
+                speech = SpeechView(),
                 useGpu = settings.UseGpu,
                 thinking = settings.EnableThinking,
                 contextSize = settings.ContextSize,
@@ -567,6 +623,16 @@ namespace OpenChatter2._0.Host
             settings.Threads = Math.Max(1, Math.Min(Environment.ProcessorCount, (int)args["threads"]));
             settings.ModelsFolder = folder == AppPaths.DefaultModelsDir ? "" : folder;
             settings.CustomServerPath = server;
+            if (args["speechVoice"] != null)
+            {
+                int voice = (int)args["speechVoice"];
+                if (SpeechEngine.Voices.Contains(voice))
+                    settings.SpeechVoice = voice;
+                double speed = (double)args["speechSpeed"];
+                if (SpeechSpeeds.Contains(speed))
+                    settings.SpeechSpeed = speed;
+                settings.SpeechAutoRead = (bool)args["speechAutoRead"];
+            }
             string language = (string)args["language"];
             bool languageChanged = language != L.Current.Code && L.All.Any(l => l.Code == language);
             if (languageChanged)
@@ -670,6 +736,7 @@ namespace OpenChatter2._0.Host
             // Engine dimatikan dulu, baru dibatalkan: koneksi streaming yang sudah putus
             // tidak mungkin menahan thread UI saat dibatalkan.
             engine.Dispose();
+            speech.Dispose();
             running?.Cancel.Cancel();
             download?.Cancel();
             loading?.Cancel();

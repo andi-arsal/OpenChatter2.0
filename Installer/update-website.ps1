@@ -12,6 +12,10 @@ Copy-Item $setup $download -Force
 $zip = Join-Path $download 'OpenChatter-Setup.zip'
 Compress-Archive -Path $setup -DestinationPath $zip -Force
 foreach ($name in 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') { Copy-Item (Join-Path $root $name) $site -Force }
+# Installer menyertakan model suara, jadi lisensinya (dan pemberitahuan perubahannya) ikut ditampilkan.
+$voiceText = (Get-Content (Join-Path $PSScriptRoot 'voice-licenses\NOTICE.txt') -Raw -Encoding UTF8) + "`r`n" +
+  (Get-Content (Join-Path $PSScriptRoot 'voice-licenses\Supertonic-3-OpenRAIL-M.txt') -Raw -Encoding UTF8)
+[IO.File]::WriteAllText((Join-Path $site 'voice-model-license.txt'), $voiceText, (New-Object Text.UTF8Encoding $true))
 
 function Get-Info([string]$file) {
   "{{ bytes: {0}, sha256: '{1}' }}" -f (Get-Item $file).Length, (Get-FileHash $file -Algorithm SHA256).Hash.ToLowerInvariant()

@@ -1,7 +1,8 @@
 # Mengemas aplikasi (bin\Release) menjadi payload.llarchive memakai mesin arsip LLArchiver.exe.
 # LLArchiver.exe adalah x86, jadi skrip ini harus dijalankan di PowerShell 32-bit (diatur oleh build-installer.ps1).
 param(
-  [Parameter(Mandatory = $true)][string]$LLArchiver
+  [Parameter(Mandatory = $true)][string]$LLArchiver,
+  [switch]$WithoutVoice
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -20,24 +21,45 @@ foreach ($optional in 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') {
   if (Test-Path "$root\$optional") { $files[$optional] = "$root\$optional" }
 }
 
+# File suara (disiapkan prepare-voice.ps1) dipasang di subfolder voice di sebelah aplikasi.
+$voiceFiles = [ordered]@{}
+if (-not $WithoutVoice) {
+  $voice = "$inst\voice"
+  if (-not (Test-Path $voice)) { throw "Folder voice belum ada. Jalankan prepare-voice.ps1." }
+  foreach ($f in Get-ChildItem $voice -Recurse -File | Sort-Object FullName) {
+    $name = 'voice/' + $f.FullName.Substring($voice.Length + 1).Replace([string][char]92, '/')
+    # Teks lisensi masuk blok pertama karena dibaca saat wizard dibuka.
+    if ($name -match '^voice/[^/]+\.txt$') { $files[$name] = $f.FullName } else { $voiceFiles[$name] = $f.FullName }
+  }
+}
+
 # pakai mesin arsip dari LLArchiver.exe (DLL pendukung dimuat dari dalam exe lewat EmbeddedAssemblies)
 $asm = [Reflection.Assembly]::LoadFrom($LLArchiver)
 $asm.GetType('LLArchiver.EmbeddedAssemblies').GetMethod('Install', [Reflection.BindingFlags]'Public,NonPublic,Static').Invoke($null, $null) | Out-Null
 $tItem = $asm.GetType('LLArchiver.Archives.AddItem')
 $tList = [Collections.Generic.List``1].MakeGenericType($tItem)
-$items = [Activator]::CreateInstance($tList)
-foreach ($name in $files.Keys) {
-  if (-not (Test-Path $files[$name])) { throw "File tidak ditemukan: $($files[$name]). Build aplikasi dulu." }
-  $it = [Activator]::CreateInstance($tItem)
-  $it.DiskPath = (Resolve-Path $files[$name]).Path
-  $it.ArchivePath = $name
-  $items.Add($it)
-  Write-Host "   + $name"
+function New-ItemList($map) {
+  $items = [Activator]::CreateInstance($tList)
+  foreach ($name in $map.Keys) {
+    if (-not (Test-Path $map[$name])) { throw "File tidak ditemukan: $($map[$name]). Build aplikasi dulu." }
+    $it = [Activator]::CreateInstance($tItem)
+    $it.DiskPath = (Resolve-Path $map[$name]).Path
+    $it.ArchivePath = $name
+    $items.Add($it)
+    Write-Host "   + $name"
+  }
+  , $items
 }
 $tLla = $asm.GetType('LLArchiver.Archives.LlaArchive')
 $tLla.GetMethod('CreateEmpty').Invoke($null, @($pkg, $null)) | Out-Null
 $arc = $tLla.GetMethod('Open').Invoke($null, @($pkg, $null))
 $ctx = $asm.GetType('LLArchiver.Archives.OpContext').GetField('None').GetValue($null)
 $level = 3 -bor 0x100   # Terbaik + solid (satu blok LZMA)
-$arc.Add($items, $level, $ctx)
+$arc.Add((New-ItemList $files), $level, $ctx)
 $arc.Dispose()
+if ($voiceFiles.Count -gt 0) {
+  $arc = $tLla.GetMethod('Open').Invoke($null, @($pkg, $null))
+  # Model int8 hampir tidak bisa dipadatkan lagi: tingkat ringan tanpa blok solid agar pemasangan cepat.
+  $arc.Add((New-ItemList $voiceFiles), 1, $ctx)
+  $arc.Dispose()
+}

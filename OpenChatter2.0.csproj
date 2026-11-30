@@ -102,6 +102,10 @@
     <Reference Include="Microsoft.CSharp" />
     <Reference Include="Microsoft.VisualBasic" />
     <Reference Include="System.Data" />
+    <Reference Include="sherpa-onnx">
+      <HintPath>packages\org.k2fsa.sherpa.onnx.2.0.3\lib\net45\sherpa-onnx.dll</HintPath>
+      <Private>False</Private>
+    </Reference>
     <Reference Include="System.Deployment" />
     <Reference Include="System.Drawing" />
     <Reference Include="System.IO.Compression" />
@@ -128,6 +132,8 @@
     <Compile Include="Core\L.cs" />
     <Compile Include="Core\LlamaEngine.cs" />
     <Compile Include="Core\SearchRouter.cs" />
+    <Compile Include="Core\SpeechEngine.cs" />
+    <Compile Include="Core\SpeechText.cs" />
     <!-- Terjemahan antarmuka: satu file per bahasa -->
     <EmbeddedResource Include="Lang\*.txt">
       <LogicalName>lang/%(Filename).txt</LogicalName>
@@ -176,6 +182,9 @@
     </EmbeddedResource>
     <EmbeddedResource Include="packages\Microsoft.Web.WebView2.1.0.3967.48\lib\net462\Microsoft.Web.WebView2.WinForms.dll">
       <LogicalName>lib/Microsoft.Web.WebView2.WinForms.dll</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="packages\org.k2fsa.sherpa.onnx.2.0.3\lib\net45\sherpa-onnx.dll">
+      <LogicalName>lib/sherpa-onnx.dll</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="packages\Newtonsoft.Json.13.0.4\lib\net45\Newtonsoft.Json.dll">
       <LogicalName>lib/Newtonsoft.Json.dll</LogicalName>

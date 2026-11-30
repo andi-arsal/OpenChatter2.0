@@ -2,8 +2,10 @@
 #   1) build solution Release  2) kemas aplikasi menjadi payload.llarchive  3) bangun installer (payload tertanam)
 # Jalankan:  powershell -ExecutionPolicy Bypass -File Installer\build-installer.ps1
 # Butuh LLArchiver.exe (mesin pengemas). Bila lokasinya berbeda:  -LLArchiver "C:\...\LLArchiver.exe"
+# Model suara ikut disertakan (installer +/- 130 MB). Untuk installer kecil tanpa suara: -WithoutVoice
 param(
-  [string]$LLArchiver = $env:LLARCHIVER_EXE
+  [string]$LLArchiver = $env:LLARCHIVER_EXE,
+  [switch]$WithoutVoice
 )
 $ErrorActionPreference = 'Stop'
 $root = Split-Path -Parent $PSScriptRoot
@@ -76,10 +78,23 @@ if ($LASTEXITCODE -ne 0) { throw "Build aplikasi gagal." }
 
 Invoke-Signing @("$root\bin\Release\OpenChatter2.0.exe") "Open Chatter"
 
+if (-not $WithoutVoice) {
+  Write-Host "   Menyiapkan file suara..."
+  & "$inst\prepare-voice.ps1"
+}
+
+# Uninstaller kecil tanpa payload, agar folder instalasi tidak menyimpan salinan installer yang besar.
+Write-Host "   Membangun uninstaller..."
+& $msbuild "$inst\OpenChatter.Setup.csproj" -nologo -v:m -p:Configuration=Release -p:UninstallerOnly=true -t:Rebuild
+if ($LASTEXITCODE -ne 0) { throw "Build uninstaller gagal." }
+Invoke-Signing @("$inst\obj\uninstaller\out\Uninstall.exe") "Open Chatter Uninstall"
+
 Write-Host "2) Mengemas payload.llarchive (dikompres dengan LLArchiver, LZMA solid)..."
 $ps32 = "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
 if (-not (Test-Path $ps32)) { $ps32 = "powershell.exe" }
-& $ps32 -NoProfile -ExecutionPolicy Bypass -File "$inst\pack-payload.ps1" -LLArchiver $LLArchiver
+$packArgs = @('-LLArchiver', $LLArchiver)
+if ($WithoutVoice) { $packArgs += '-WithoutVoice' }
+& $ps32 -NoProfile -ExecutionPolicy Bypass -File "$inst\pack-payload.ps1" @packArgs
 if ($LASTEXITCODE -ne 0 -or -not (Test-Path "$inst\payload.llarchive")) { throw "Pengemasan payload gagal." }
 
 Write-Host "3) Membangun installer..."

@@ -1,0 +1,33 @@
+MODEL SUARA / VOICE MODEL
+
+Model suara : Supertonic 3, (c) Supertone Inc.
+Sumber asli : https://huggingface.co/Supertone/supertonic-3
+Lisensi     : BigScience Open RAIL-M (Supertonic-3-OpenRAIL-M.txt)
+
+PEMBERITAHUAN PERUBAHAN / NOTICE OF MODIFICATION
+File model *.int8.onnx yang disertakan BUKAN file asli dari Supertone. File tersebut sudah diubah
+(dikonversi dan dikuantisasi ke int8) oleh proyek sherpa-onnx. Open Chatter tidak mengubahnya lagi.
+The included *.int8.onnx model files are NOT the original Supertone files. They were changed
+(converted and quantized to int8) by the sherpa-onnx project. Open Chatter did not change them further.
+Paket / package: sherpa-onnx-supertonic-3-tts-int8-2026-05-11
+https://github.com/k2-fsa/sherpa-onnx/releases/tag/tts-models
+
+README.md dan LICENSE (MIT, untuk kode contoh) di folder model dipertahankan apa adanya.
+
+BATASAN PEMAKAIAN / USE-BASED RESTRICTIONS
+Model dan turunannya tunduk pada pasal 5 dan Attachment A lisensi OpenRAIL-M. Dengan memasang atau
+memakai fitur suara, termasuk lewat pemasangan senyap (/S), Anda setuju untuk mematuhinya. Siapa pun
+yang membagikan ulang model ini wajib meneruskan lisensi dan batasan tersebut.
+The model and its derivatives are subject to paragraph 5 and Attachment A of the OpenRAIL-M license.
+By installing or using the voice feature, including through silent installation (/S), you agree to
+comply. Anyone redistributing the model must pass on the license and these restrictions.
+
+Suara yang dihasilkan dibuat oleh mesin (AI) dan harus dinyatakan demikian bila dibagikan.
+Generated audio is machine generated and must be disclosed as such when shared.
+
+PUSTAKA / LIBRARIES (folder runtime-2.0.3)
+- sherpa-onnx-c-api.dll : sherpa-onnx 2.0.3, Apache License 2.0 (sherpa-onnx-LICENSE.txt)
+  https://github.com/k2-fsa/sherpa-onnx
+- onnxruntime.dll : ONNX Runtime, (c) Microsoft Corporation, MIT License (onnxruntime-LICENSE.txt)
+  Komponen pihak ketiga di dalamnya / third-party components:
+  https://github.com/microsoft/onnxruntime/blob/main/ThirdPartyNotices.txt

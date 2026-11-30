@@ -162,6 +162,11 @@ header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .message:hover .message-tools button, .message-tools button:focus-visible { opacity: 1; }
 .message-tools button:hover { background: var(--surface); color: var(--text); }
 
+.message-tools .speak { display: inline-flex; align-items: center; gap: 5px; vertical-align: top; }
+.message-tools .speak svg { width: 14px; height: 14px; }
+.message-tools .speak.speaking { opacity: 1; color: var(--accent); }
+.license-link { color: #6cb6ff; cursor: pointer; text-decoration: underline; }
+
 .gen-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; font-style: italic; min-height: 26px; }
 .gen-status::before { content: ""; width: 15px; height: 15px; border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
 

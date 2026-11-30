@@ -20,6 +20,7 @@ const state = {
   language: "id",
   strings: {},
   engineBuild: "",
+  speech: null,        // pemutaran yang sedang berjalan
 };
 
 /* ================= bahasa ================= */
@@ -109,6 +110,9 @@ const events = {
     state.download = download.active ? download : null;
     renderDownload();
   },
+  speech(speech) {
+    state.settings.speech = speech;
+  },
   toast: (text) => toast(text),
   error: (text) => toast(text, true),
   "generation.status"({ chatId, text }) {
@@ -132,6 +136,9 @@ const events = {
       else $("messages").append(element);
       state.pending = null;
       if (follow) scrollToEnd();
+      const speech = state.settings.speech;
+      if (speech?.autoRead && speech.installed && !message.note && message.content)
+        element.querySelector(".speak")?.click();
     }
     renderComposer();
   },
@@ -283,7 +290,7 @@ function messageElement(message) {
   if (message.note) content.append(create("div", "note", "⚠ " + message.note));
   if (message.content) {
     const tools = create("div", "message-tools");
-    tools.append(copyButton(t("msg.copyAnswer"), () => message.content));
+    tools.append(copyButton(t("msg.copyAnswer"), () => message.content), speakButton(message));
     content.append(tools);
   }
   return element;
@@ -327,6 +334,7 @@ function renderPending() {
 }
 
 function showMessages(messages) {
+  stopSpeech();
   state.pending = null;
   state.messageCount = messages.length;
   $("messages").replaceChildren(...messages.map(messageElement));
@@ -474,6 +482,7 @@ async function send() {
   if (state.sending || state.status.state !== "ready" || (!text && !image)) return;
 
   const view = state.view;
+  stopSpeech();
   state.sending = true;
   renderComposer();
   const result = await run(() => call("chat.send", { chatId: state.chatId, text, image }));
@@ -712,6 +721,125 @@ async function showFiles(repo) {
   }));
 }
 
+/* ================= suara ================= */
+
+let audioContext = null;
+
+function setSpeakLabel(element, key) {
+  element.replaceChildren(icon(key === "tts.speak" ? "speaker" : "stop"), create("span", "", t(key)));
+}
+
+function speakButton(message) {
+  const element = button("speak", undefined, () => {
+    if (state.speech?.element === element) stopSpeech();
+    else speak(message.content, element);
+  });
+  setSpeakLabel(element, "tts.speak");
+  return element;
+}
+
+function stopSpeech() {
+  const current = state.speech;
+  if (!current) return;
+  state.speech = null;
+  current.cancelled = true;
+  current.finish?.();
+  current.element.classList.remove("speaking");
+  setSpeakLabel(current.element, "tts.speak");
+}
+
+/** Suara dibuat per potongan: potongan berikutnya disiapkan selagi yang sekarang diputar. */
+async function speak(text, element) {
+  if (!state.settings.speech?.installed) {
+    installSpeech();
+    return;
+  }
+  stopSpeech();
+  const current = { element, cancelled: false, finish: null };
+  state.speech = current;
+  element.classList.add("speaking");
+  setSpeakLabel(element, "tts.preparing");
+  // AudioContext dibuat dari klik pengguna agar boleh memutar suara.
+  audioContext ??= new AudioContext();
+  try {
+    await audioContext.resume();
+    const plan = await call("speech.prepare", { text });
+    const make = async (chunk) => {
+      const result = await call("speech.synthesize", { text: chunk, language: plan.language });
+      const bytes = Uint8Array.from(atob(result.audio), (c) => c.charCodeAt(0));
+      return audioContext.decodeAudioData(bytes.buffer);
+    };
+    let next = make(plan.chunks[0]);
+    for (let i = 0; i < plan.chunks.length && !current.cancelled; i++) {
+      const buffer = await next;
+      if (current.cancelled) break;
+      if (i + 1 < plan.chunks.length) {
+        next = make(plan.chunks[i + 1]);
+        next.catch(() => {}); // kesalahannya ditangani saat ditunggu di putaran berikutnya
+      }
+      setSpeakLabel(element, "tts.stop");
+      await play(buffer, current);
+    }
+  } catch (error) {
+    if (!current.cancelled && !error.cancelled) toast(error.message, true);
+  }
+  if (state.speech === current) stopSpeech();
+}
+
+function play(buffer, current) {
+  return new Promise((resolve) => {
+    const source = audioContext.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioContext.destination);
+    current.finish = () => {
+      current.finish = null;
+      source.onended = null;
+      try { source.stop(); } catch { /* sudah selesai */ }
+      resolve();
+    };
+    source.onended = () => current.finish?.();
+    source.start();
+  });
+}
+
+async function installSpeech() {
+  const speech = state.settings.speech;
+  if (!speech.supported) {
+    toast(t("tts.unsupportedSystem"), true);
+    return;
+  }
+  if (state.download) {
+    toast(t("err.downloadBusy"), true);
+    return;
+  }
+  const accepted = ask(t("tts.licenseTitle"), t("tts.licenseText"), t("tts.accept"));
+  const link = create("a", "license-link", t("tts.licenseLink"));
+  link.href = speech.licenseUrl;
+  $("confirmText").append(create("br"), create("br"), link);
+  if (!(await accepted)) return;
+  if ($("settingsDialog").open) $("settingsDialog").close();
+  const result = await run(() => call("speech.install"));
+  if (result) state.settings.speech = result;
+}
+
+function renderSpeechSettings(speech) {
+  $("speechState").textContent = t(!speech.supported ? "tts.unsupportedSystem"
+    : speech.installed ? "tts.installed" : "tts.notInstalled");
+  $("speechInstallButton").hidden = speech.installed || !speech.supported;
+  const voices = speech.voices.map((voice) => {
+    const option = create("option", "", t("tts.voiceName", voice));
+    option.value = voice;
+    return option;
+  });
+  $("setSpeechVoice").replaceChildren(...voices);
+  $("setSpeechVoice").value = speech.voice;
+  fillSelect($("setSpeechSpeed"), speech.speeds, speech.speed);
+  for (const option of $("setSpeechSpeed").options)
+    option.textContent = Number(option.value).toLocaleString(state.language) + "×";
+  $("setSpeechAutoRead").checked = speech.autoRead;
+  $("speechLicense").href = speech.licenseUrl;
+}
+
 /* ================= pengaturan ================= */
 
 function fillSelect(select, values, current) {
@@ -735,6 +863,7 @@ async function openSettings() {
     return option;
   }));
   $("setLanguage").value = settings.language;
+  renderSpeechSettings(settings.speech);
   $("setGpu").checked = settings.useGpu;
   $("setThinking").checked = settings.thinking;
   fillSelect($("setContext"), settings.contextSizes, settings.contextSize);
@@ -752,6 +881,9 @@ async function saveSettings(event) {
   save.textContent = t("common.saving");
   const result = await run(() => call("settings.save", {
     language: $("setLanguage").value,
+    speechVoice: Number($("setSpeechVoice").value),
+    speechSpeed: Number($("setSpeechSpeed").value),
+    speechAutoRead: $("setSpeechAutoRead").checked,
     useGpu: $("setGpu").checked,
     thinking: $("setThinking").checked,
     contextSize: Number($("setContext").value),
@@ -851,6 +983,7 @@ function wire() {
   $("modelsFolderButton").addEventListener("click", () => run(() => call("open.modelsFolder"), $("modelsError")));
 
   $("settingsForm").addEventListener("submit", saveSettings);
+  $("speechInstallButton").addEventListener("click", installSpeech);
   $("pickModelsFolder").addEventListener("click", async () => {
     const path = await run(() => call("dialog.modelsFolder"), $("settingsError"));
     if (path) $("setModelsFolder").value = path;

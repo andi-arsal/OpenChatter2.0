@@ -41,6 +41,7 @@
       </symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" /></symbol>
       <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M24 12a12 12 0 10-13.9 11.85v-8.38H7.08V12h3.02V9.36c0-2.98 1.78-4.63 4.5-4.63 1.3 0 2.67.23 2.67.23v2.93h-1.5c-1.48 0-1.94.92-1.94 1.86V12h3.3l-.53 3.47h-2.77v8.38A12 12 0 0024 12z" /></symbol>
       <symbol id="i-instagram" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -188,6 +189,18 @@
       </div>
       <form id="settingsForm" class="dialog-body">
         <label class="field"><span data-i18n="settings.language">Bahasa (Language)</span><select id="setLanguage"></select></label>
+        <h3 data-i18n="tts.section">Suara (Supertonic 3)</h3>
+        <div class="row">
+          <span id="speechState" class="muted"></span>
+          <button type="button" id="speechInstallButton" class="button" data-i18n="tts.install">Unduh suara</button>
+        </div>
+        <div class="columns">
+          <label class="field"><span data-i18n="tts.voice">Suara</span><select id="setSpeechVoice"></select></label>
+          <label class="field"><span data-i18n="tts.speed">Kecepatan bicara</span><select id="setSpeechSpeed"></select></label>
+        </div>
+        <label class="check"><input id="setSpeechAutoRead" type="checkbox" /><span data-i18n="tts.autoRead">Bacakan jawaban secara otomatis</span></label>
+        <p class="muted"><span data-i18n="tts.aiVoice">Suara ini dibuat oleh mesin (AI).</span> <a id="speechLicense" class="license-link" data-i18n="tts.licenseLink">Baca lisensi lengkap</a></p>
+
         <h3>Engine llama.cpp</h3>
         <label class="check"><input id="setGpu" type="checkbox" /><span data-i18n="settings.gpu">Akselerasi GPU (Vulkan)</span></label>
         <label class="check"><input id="setThinking" type="checkbox" /><span data-i18n="settings.thinking">Mode berpikir (lebih lambat)</span></label>

@@ -152,6 +152,8 @@ namespace OpenChatter.Setup
 			lnk.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, lnk, null);
 		}
 
+		public const string FileList = "uninstall.files";
+
 		/// <summary>True hanya bila pintasan menunjuk file di dalam folder instalasi ini.</summary>
 		public static bool ShortcutPointsInto(string lnkPath, string dir)
 		{
@@ -323,7 +325,18 @@ namespace OpenChatter.Setup
 			// 2) uninstaller = salinan installer ini
 			progress(82, Lang.T("Menulis uninstaller", "Writing uninstaller"));
 			string unins = Path.Combine(p.Dir, "Uninstall.exe");
-			if (!Util.SamePath(Application.ExecutablePath, unins)) File.Copy(Application.ExecutablePath, unins, true);
+			using (Stream small = Assembly.GetExecutingAssembly().GetManifestResourceStream("uninstaller.exe"))
+			{
+				if (small != null)
+					using (FileStream o = new FileStream(unins, FileMode.Create, FileAccess.Write, FileShare.None)) small.CopyTo(o);
+				else if (!Util.SamePath(Application.ExecutablePath, unins)) File.Copy(Application.ExecutablePath, unins, true);
+			}
+			// Daftar file untuk uninstaller; digabung dengan daftar lama agar sisa versi sebelumnya ikut terhapus.
+			string list = Path.Combine(p.Dir, Util.FileList);
+			List<string> owned = new List<string>(File.Exists(list) ? File.ReadAllLines(list) : new string[0]);
+			foreach (string name in Payload.Names())
+				if (!owned.Exists(delegate(string x) { return string.Equals(x, name, StringComparison.OrdinalIgnoreCase); })) owned.Add(name);
+			File.WriteAllLines(list, owned.ToArray(), new UTF8Encoding(false));
 			string uninsArgs = "/uninstall" + (p.PerUser ? " /user" : "");
 
 			// 3) pintasan
@@ -422,17 +435,23 @@ namespace OpenChatter.Setup
 				// file
 				List<string> failed = new List<string>();
 				List<string> dirs = new List<string>();
-				foreach (string name in Payload.Names())
+				string list = Path.Combine(dir, Util.FileList);
+				IEnumerable<string> names = File.Exists(list) ? (IEnumerable<string>)File.ReadAllLines(list) : Payload.Names();
+				string rootDir = Path.GetFullPath(dir).TrimEnd(Path.DirectorySeparatorChar);
+				foreach (string name in names)
 				{
+					if (name.Trim().Length == 0) continue;
 					try
 					{
 						string f = Util.SafeCombine(dir, name);
 						if (File.Exists(f)) File.Delete(f);
-						string d = Path.GetDirectoryName(f);
-						if (!dirs.Contains(d)) dirs.Add(d);
+						// semua folder di antara file dan folder instalasi dicatat; hanya yang kosong yang dihapus
+						for (string d = Path.GetDirectoryName(f); d != null && d.Length > rootDir.Length; d = Path.GetDirectoryName(d))
+							if (!dirs.Contains(d)) dirs.Add(d);
 					}
 					catch (Exception) { failed.Add(name); }
 				}
+				try { File.Delete(list); } catch (Exception) { }
 				try { File.Delete(Path.Combine(dir, "Uninstall.exe")); } catch (Exception) { }
 				dirs.Sort(delegate(string a, string b) { return b.Length.CompareTo(a.Length); });
 				foreach (string d in dirs) { try { if (Directory.Exists(d) && Directory.GetFileSystemEntries(d).Length == 0) Directory.Delete(d); } catch (Exception) { } }
@@ -802,10 +821,28 @@ namespace OpenChatter.Setup
 				"Please read and accept the following license terms to continue.");
 			txtLicense = new TextBox();
 			txtLicense.Multiline = true; txtLicense.ReadOnly = true; txtLicense.ScrollBars = ScrollBars.Vertical; txtLicense.BackColor = Color.White;
-			txtLicense.Text = Payload.ReadText("LICENSE.txt").Replace("\r\n", "\n").Replace("\n", "\r\n");
+			string license = Payload.ReadText("LICENSE.txt");
+			string voiceLicense = Payload.ReadText("voice/Supertonic-3-OpenRAIL-M.txt");
+			if (voiceLicense.Length > 0)
+			{
+				string line = new string('=', 44);
+				license = Lang.T(
+					"PERSETUJUAN INI MENCAKUP DUA LISENSI:\n1. Open Chatter (MIT).\n2. Model suara Supertonic 3 (BigScience OpenRAIL-M, di bawah).\n" +
+					"Dengan melanjutkan, Anda setuju untuk mematuhi batasan pemakaian pada pasal 5 dan Attachment A lisensi model suara, " +
+					"dan meneruskannya kepada siapa pun yang Anda beri model itu.\n",
+					"THIS AGREEMENT COVERS TWO LICENSES:\n1. Open Chatter (MIT).\n2. The Supertonic 3 voice model (BigScience OpenRAIL-M, below).\n" +
+					"By continuing you agree to comply with the use-based restrictions in paragraph 5 and Attachment A of the voice model license, " +
+					"and to pass them on to anyone you give the model to.\n") +
+					"\n" + line + "\n1. Open Chatter\n" + line + "\n\n" + license +
+					"\n\n" + line + "\n2. " + Lang.T("Model suara Supertonic 3", "Supertonic 3 voice model") + "\n" + line + "\n\n" +
+					Payload.ReadText("voice/NOTICE.txt") + "\n\n" + voiceLicense;
+			}
+			txtLicense.Text = license.Replace("\r\n", "\n").Replace("\n", "\r\n");
 			txtLicense.Select(0, 0);
 			chkAccept = new CheckBox();
-			chkAccept.Text = Lang.T("Saya menerima persyaratan lisensi di atas.", "I accept the license terms above.");
+			chkAccept.Text = voiceLicense.Length > 0
+				? Lang.T("Saya menerima kedua lisensi, termasuk batasan pemakaian model suara.", "I accept both licenses, including the voice model use restrictions.")
+				: Lang.T("Saya menerima persyaratan lisensi di atas.", "I accept the license terms above.");
 			chkAccept.CheckedChanged += delegate { UpdateButtons(); };
 			p.Controls.Add(lblWelcome); p.Controls.Add(txtLicense); p.Controls.Add(chkAccept);
 		}

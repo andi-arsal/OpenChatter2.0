@@ -10,6 +10,10 @@ disertakan saat Open Chatter dibagikan ulang.
 Engine llama.cpp dan model AI TIDAK disertakan; keduanya diunduh oleh pengguna
 dari sumbernya dan mengikuti lisensinya masing-masing.
 
+Installer menyertakan di folder "voice": model suara Supertonic 3 versi int8
+(BigScience OpenRAIL-M, memuat batasan pemakaian), ONNX Runtime (MIT), dan pustaka
+native sherpa-onnx (Apache 2.0). Lisensi lengkapnya ada di folder tersebut.
+
 Installer dan pembaca payload.llarchive diturunkan dari LLArchiver
 (c) 2026 Andi Arsal Nur, MIT License.
 
@@ -245,3 +249,10 @@ OF THIS SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
 Teks lisensi lengkap: https://github.com/cure53/DOMPurify/blob/3.5.0/LICENSE
 https://www.apache.org/licenses/LICENSE-2.0
 https://www.mozilla.org/MPL/2.0/
+
+7. sherpa-onnx 2.0.3 (pustaka .NET, sherpa-onnx.dll) - Apache License 2.0
+===========================================================================
+
+The Next-gen Kaldi development team.
+https://github.com/k2-fsa/sherpa-onnx
+https://www.apache.org/licenses/LICENSE-2.0

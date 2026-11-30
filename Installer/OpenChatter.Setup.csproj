@@ -21,6 +21,12 @@
     <Prefer32Bit>false</Prefer32Bit>
     <DefineConstants>TRACE</DefineConstants>
   </PropertyGroup>
+  <!-- build-installer.ps1 membangun uninstaller kecil (tanpa payload) lalu menanamnya ke installer -->
+  <PropertyGroup Condition="'$(UninstallerOnly)' == 'true'">
+    <AssemblyName>Uninstall</AssemblyName>
+    <OutputPath>obj\uninstaller\out\</OutputPath>
+    <IntermediateOutputPath>obj\uninstaller\</IntermediateOutputPath>
+  </PropertyGroup>
   <ItemGroup>
     <Reference Include="System" />
     <Reference Include="System.Core" />
@@ -35,7 +41,10 @@
   </ItemGroup>
   <ItemGroup>
     <!-- payload.llarchive dibuat oleh build-installer.ps1 (dikompres dengan LLArchiver) dari bin\Release -->
-    <EmbeddedResource Include="payload.llarchive">
+    <EmbeddedResource Include="obj\uninstaller\out\Uninstall.exe" Condition="'$(UninstallerOnly)' != 'true'">
+      <LogicalName>uninstaller.exe</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="payload.llarchive" Condition="'$(UninstallerOnly)' != 'true'">
       <LogicalName>payload.llarchive</LogicalName>
     </EmbeddedResource>
     <!-- gambar splash (PNG) yang tampil 1 detik sebelum wizard -->

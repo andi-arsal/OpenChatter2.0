@@ -61,7 +61,8 @@
             <a href="download/OpenChatter-Setup.zip" download data-en="Download as ZIP">Unduh versi ZIP</a>
             (<span data-size="zip">…</span>)
           </p>
-          <p class="support" data-en="For 64-bit Windows 10 and 11. The AI engine and models are downloaded inside the app.">Untuk Windows 10 dan 11 64-bit. Engine dan model AI diunduh dari dalam aplikasi.</p>
+          <p class="support" data-en="For 64-bit Windows 10 and 11. The offline voice is included. The AI engine and chat models are downloaded inside the app.">Untuk Windows 10 dan 11 64-bit. Suara offline sudah termasuk. Engine dan model chat AI diunduh dari dalam aplikasi.</p>
+          <p class="support"><span data-en="By downloading you accept the">Dengan mengunduh, Anda menyetujui</span> <a href="LICENSE.txt" data-en="MIT License">lisensi MIT</a> <span data-en="and the">dan</span> <a href="voice-model-license.txt" data-en="voice model license (OpenRAIL-M, with use restrictions)">lisensi model suara (OpenRAIL-M, memuat batasan pemakaian)</a>.</p>
         </div>
 
         <div id="unsupported" class="unsupported" hidden>
@@ -95,6 +96,10 @@
             <p data-en="Attach a picture and ask about it, using a model with vision support.">Lampirkan gambar lalu tanyakan isinya, dengan model yang mendukung vision.</p>
           </article>
           <article>
+            <h3 data-en="Offline voice">Suara offline</h3>
+            <p data-en="Answers can be read aloud by a female machine voice that works without internet, in 13 languages including Indonesian and English. Malay, Thai, and Chinese are not available yet.">Jawaban bisa dibacakan suara wanita buatan mesin yang bekerja tanpa internet, dalam 13 bahasa termasuk Indonesia dan Inggris. Melayu, Thai, dan Tionghoa belum tersedia.</p>
+          </article>
+          <article>
             <h3 data-en="Web search when needed">Pencarian web bila perlu</h3>
             <p data-en="No API key. It can search automatically for recent information and lists its sources. You can also turn it off.">Tanpa API key. Bisa mencari informasi terbaru secara otomatis dan menampilkan sumbernya. Bisa juga dimatikan.</p>
           </article>
@@ -111,7 +116,7 @@
           <li data-en="64-bit Windows 10 or Windows 11.">Windows 10 atau Windows 11 64-bit.</li>
           <li data-en=".NET Framework 4.7.2 or later, and Microsoft Edge WebView2 Runtime (usually already present on Windows 11).">.NET Framework 4.7.2 ke atas dan Microsoft Edge WebView2 Runtime (umumnya sudah ada di Windows 11).</li>
           <li data-en="RAM and disk space depend on the model. The recommended models are downloads of about 1.8 to 6.2 GB; 16 GB RAM is comfortable.">RAM dan ruang disk tergantung model. Unduhan model yang direkomendasikan sekitar 1,8 sampai 6,2 GB; RAM 16 GB terasa nyaman.</li>
-          <li data-en="Internet is needed to download the engine (about 38 MB) and models, and for web search.">Internet diperlukan untuk mengunduh engine (sekitar 38 MB) dan model, serta untuk pencarian web.</li>
+          <li data-en="Internet is needed to download the engine (about 38 MB) and chat models, and for web search. The voice needs no internet. The installed app including the voice takes about 165 MB, before any chat model.">Internet diperlukan untuk mengunduh engine (sekitar 38 MB) dan model chat, serta untuk pencarian web. Suara tidak memerlukan internet. Aplikasi terpasang beserta suaranya memakan sekitar 165 MB, belum termasuk model chat.</li>
         </ul>
 
         <h3 data-en="Getting started">Cara mulai</h3>
@@ -134,6 +139,11 @@
         <details>
           <summary data-en="Is any of my data sent to the internet?">Apakah ada data saya yang dikirim ke internet?</summary>
           <p data-en="The AI model runs on your computer and chats are saved there. When web search is used, the search query is sent to Parallel (parallel.ai), or to Wikipedia as a fallback. For follow-up questions the query may include parts of the conversation. Search is automatic by default; choose “Web: Off” under the message box to disable it. Downloading the engine and models connects to GitHub and Hugging Face.">Model AI berjalan di komputer Anda dan chat disimpan di sana. Saat pencarian web dipakai, kata kunci dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan. Untuk pertanyaan lanjutan, kata kunci bisa memuat sebagian isi percakapan. Secara bawaan pencarian bersifat otomatis; pilih “Web: Mati” di bawah kotak pesan untuk mematikannya. Pengunduhan engine dan model terhubung ke GitHub dan Hugging Face.</p>
+        </details>
+        <details>
+          <summary data-en="What may I not do with the voice?">Apa yang tidak boleh dilakukan dengan suaranya?</summary>
+          <p data-en="The voice model is Supertonic 3 (converted to int8 by the sherpa-onnx project), under BigScience OpenRAIL-M, not MIT. It forbids, among other things, unlawful use, impersonating people without consent, medical advice, and sharing generated audio without clearly saying it is machine generated. Read the full license; it is what applies.">Model suaranya Supertonic 3 (dikonversi ke int8 oleh proyek sherpa-onnx) dengan lisensi BigScience OpenRAIL-M, bukan MIT. Lisensi ini melarang, antara lain, pemakaian yang melanggar hukum, meniru orang tanpa izin, memberi nasihat medis, dan membagikan audio hasilnya tanpa menyatakan jelas bahwa itu buatan mesin. Baca lisensi lengkapnya; teks itulah yang berlaku.</p>
+          <p><a href="voice-model-license.txt">BigScience OpenRAIL-M</a></p>
         </details>
         <details>
           <summary data-en="Can the answers be wrong?">Apakah jawabannya bisa salah?</summary>
@@ -164,6 +174,7 @@
           <div>
             <h4 data-en="Legal">Legal</h4>
             <a href="LICENSE.txt" data-en="MIT License">Lisensi MIT</a>
+            <a href="voice-model-license.txt" data-en="Voice model license">Lisensi model suara</a>
             <a href="THIRD-PARTY-NOTICES.txt" data-en="Third-party notices">Komponen pihak ketiga</a>
           </div>
           <div>

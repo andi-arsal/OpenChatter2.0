@@ -27,6 +27,9 @@ namespace OpenChatter2._0.Core
     {
         /// <summary>Kode bahasa antarmuka, lihat L.All.</summary>
         public string Language { get; set; } = L.DefaultCode;
+        public int SpeechVoice { get; set; } = 0;
+        public double SpeechSpeed { get; set; } = 1.0;
+        public bool SpeechAutoRead { get; set; } = false;
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
         public string ModelsFolder { get; set; } = "";
         public string LastModel { get; set; } = "";

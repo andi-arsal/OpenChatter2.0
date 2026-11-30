@@ -364,4 +364,7 @@ FodyWeavers.xsd
 # Installer: dibuat ulang oleh Installer/build-installer.ps1
 Installer/payload.llarchive
 Installer/Output/
+# model suara untuk installer: diunduh oleh Installer/prepare-voice.ps1
+Installer/voice/
+Installer/voice-cache/
 Website/download/
