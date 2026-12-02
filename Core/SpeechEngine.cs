@@ -1,10 +1,8 @@
 using System;
 using System.Diagnostics;
 using System.IO;
-using System.IO.Compression;
 using System.Linq;
 using System.Runtime.CompilerServices;
-using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using SherpaOnnx;
@@ -27,23 +25,15 @@ namespace OpenChatter2._0.Core
         private const string ModelUrl =
             "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/" + ModelName + ".tar.bz2";
         private const string ModelSha256 = "82fa96f91c4ef8abaae3a14a3f4153facf88bed821d1f7331cec2700f432c427";
-        // Versi harus sama dengan sherpa-onnx.dll yang tertanam di exe (lihat packages.config).
-        private const string RuntimeVersion = "2.0.3";
-        private const string RuntimeUrl =
-            "https://api.nuget.org/v3-flatcontainer/org.k2fsa.sherpa.onnx.runtime.win-x64/" + RuntimeVersion +
-            "/org.k2fsa.sherpa.onnx.runtime.win-x64." + RuntimeVersion + ".nupkg";
-        private const string RuntimeSha256 = "81700a55c167e09500ee0f528bfc333e97f052faffe58bc8be78779ad90dc3cf";
-
         private static readonly string[] ModelFiles =
         {
             "duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx",
             "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin"
         };
 
-        private static readonly string[] RuntimeFiles = { "onnxruntime.dll", "sherpa-onnx-c-api.dll" };
-
         private readonly string root;
         private readonly string bundled;
+        private readonly SherpaRuntime runtime;
         // Pustaka native dipakai satu per satu.
         private readonly SemaphoreSlim gate = new SemaphoreSlim(1, 1);
         private object tts; // OfflineTts; bertipe object agar class bisa dimuat tanpa menyentuh DLL
@@ -51,13 +41,12 @@ namespace OpenChatter2._0.Core
 
         /// <param name="root">Folder unduhan (LocalAppData).</param>
         /// <param name="bundled">Folder "voice" bawaan installer; boleh tidak ada.</param>
-        public SpeechEngine(string root, string bundled = null)
+        public SpeechEngine(SherpaRuntime runtime, string root, string bundled = null)
         {
+            this.runtime = runtime;
             this.root = root;
             this.bundled = bundled;
         }
-
-        private static string RuntimeName { get { return "runtime-" + RuntimeVersion; } }
 
         private static bool Complete(string folder, string[] names)
         {
@@ -72,16 +61,12 @@ namespace OpenChatter2._0.Core
         }
 
         private string ModelFolder { get { return Resolve(ModelName, ModelFiles); } }
-        private string RuntimeFolder { get { return Resolve(RuntimeName, RuntimeFiles); } }
 
-        public static bool IsSupportedSystem
-        {
-            get { return RuntimeInformation.ProcessArchitecture == Architecture.X64; }
-        }
+        public static bool IsSupportedSystem { get { return SherpaRuntime.IsSupportedSystem; } }
 
         public bool IsInstalled
         {
-            get { return Complete(ModelFolder, ModelFiles) && Complete(RuntimeFolder, RuntimeFiles); }
+            get { return Complete(ModelFolder, ModelFiles) && runtime.IsInstalled; }
         }
 
         // ------------------------------------------------------------------ pemasangan
@@ -91,14 +76,7 @@ namespace OpenChatter2._0.Core
             if (!IsSupportedSystem)
                 throw new InvalidOperationException(L.T("tts.unsupportedSystem"));
             Directory.CreateDirectory(root);
-
-            if (!Complete(RuntimeFolder, RuntimeFiles))
-            {
-                string package = Path.Combine(root, "runtime.nupkg");
-                await Downloader.DownloadAsync(RuntimeUrl, package, RuntimeSha256, progress, ct);
-                await Task.Run(() => ExtractRuntime(package), ct);
-                File.Delete(package);
-            }
+            await runtime.InstallAsync(progress, ct);
 
             if (!Complete(ModelFolder, ModelFiles))
             {
@@ -111,26 +89,6 @@ namespace OpenChatter2._0.Core
 
             if (!IsInstalled)
                 throw new InvalidDataException(L.T("tts.incomplete"));
-        }
-
-        private void ExtractRuntime(string package)
-        {
-            string target = Path.Combine(root, RuntimeName);
-            string temp = target + ".tmp";
-            DeleteIfExists(temp);
-            Directory.CreateDirectory(temp);
-            using (var zip = ZipFile.OpenRead(package))
-            {
-                foreach (string name in RuntimeFiles)
-                {
-                    var entry = zip.GetEntry("runtimes/win-x64/native/" + name);
-                    if (entry == null)
-                        throw new InvalidDataException(L.T("tts.incomplete"));
-                    entry.ExtractToFile(Path.Combine(temp, name));
-                }
-            }
-            DeleteIfExists(target);
-            Directory.Move(temp, target);
         }
 
         private void ExtractModel(CancellationToken ct)
@@ -212,12 +170,7 @@ namespace OpenChatter2._0.Core
         [MethodImpl(MethodImplOptions.NoInlining)]
         private object Load()
         {
-            // Dimuat dengan path lengkap, onnxruntime dulu: Windows punya onnxruntime.dll sendiri di System32.
-            foreach (string name in RuntimeFiles)
-            {
-                if (LoadLibraryEx(Path.Combine(RuntimeFolder, name), IntPtr.Zero, 0x00000008) == IntPtr.Zero)
-                    throw new InvalidOperationException(L.T("tts.loadFailed", name));
-            }
+            runtime.EnsureLoaded();
 
             var config = new OfflineTtsConfig();
             // Pustaka menerima path sebagai ANSI. Dengan folder kerja dipindah sementara, cukup nama file,
@@ -233,17 +186,7 @@ namespace OpenChatter2._0.Core
             config.Model.NumThreads = 2;
             config.Model.Provider = "cpu";
 
-            string previous = Environment.CurrentDirectory;
-            OfflineTts created;
-            try
-            {
-                Environment.CurrentDirectory = ModelFolder;
-                created = new OfflineTts(config);
-            }
-            finally
-            {
-                Environment.CurrentDirectory = previous;
-            }
+            OfflineTts created = SherpaRuntime.InFolder(ModelFolder, () => new OfflineTts(config));
             if (created.NumSpeakers <= Voices.Max())
             {
                 created.Dispose();
@@ -296,8 +239,5 @@ namespace OpenChatter2._0.Core
                 ((IDisposable)tts).Dispose();
             tts = null;
         }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode, SetLastError = true)]
-        private static extern IntPtr LoadLibraryEx(string path, IntPtr reserved, uint flags);
     }
 }

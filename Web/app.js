@@ -21,6 +21,7 @@ const state = {
   strings: {},
   engineBuild: "",
   speech: null,        // pemutaran yang sedang berjalan
+  rec: null,           // perekaman suara masuk: { phase, started, levels, timer }
 };
 
 /* ================= bahasa ================= */
@@ -112,6 +113,14 @@ const events = {
   },
   speech(speech) {
     state.settings.speech = speech;
+  },
+  "stt.level"({ level }) {
+    if (state.rec?.phase === "recording") pushLevel(level);
+  },
+  "stt.limit"({ minutes }) {
+    if (state.rec?.phase !== "recording") return;
+    toast(t("stt.limit", minutes));
+    finishRecording(false);
   },
   toast: (text) => toast(text),
   error: (text) => toast(text, true),
@@ -840,6 +849,119 @@ function renderSpeechSettings(speech) {
   $("speechLicense").href = speech.licenseUrl;
 }
 
+/* ================= suara masuk ================= */
+
+const BAR_COUNT = 28;
+
+function renderRecorder() {
+  const rec = state.rec;
+  $("recorder").hidden = !rec;
+  $("input").hidden = !!rec;
+  $("micButton").classList.toggle("recording", rec?.phase === "recording");
+  $("micButton").disabled = rec?.phase === "recognizing";
+  $("recCancel").hidden = rec?.phase !== "recording";
+  $("recDone").hidden = rec?.phase !== "recording";
+  if (rec?.phase === "recognizing") $("recStatus").textContent = t("stt.recognizing");
+}
+
+function pushLevel(level) {
+  const rec = state.rec;
+  rec.levels.push(Math.min(1, level));
+  if (rec.levels.length > BAR_COUNT) rec.levels.shift();
+  const bars = $("recBars").children;
+  rec.levels.forEach((value, i) => (bars[BAR_COUNT - rec.levels.length + i].style.height = 4 + value * 26 + "px"));
+}
+
+function tickRecorder() {
+  const seconds = Math.floor((Date.now() - state.rec.started) / 1000);
+  $("recStatus").textContent = t("stt.recording") + " " + Math.floor(seconds / 60) + ":" + String(seconds % 60).padStart(2, "0");
+}
+
+async function toggleMic() {
+  if (state.rec?.phase === "recording") return finishRecording(false);
+  if (state.rec) return;
+  const stt = state.settings.stt;
+  if (!stt.installed) return installStt(stt.model);
+
+  stopSpeech(); // jangan merekam suara dari speaker
+  const started = await run(async () => {
+    await call("stt.start");
+    return true;
+  });
+  if (!started) return;
+  $("recBars").replaceChildren(...Array.from({ length: BAR_COUNT }, () => create("span")));
+  state.rec = { phase: "recording", started: Date.now(), levels: [], timer: setInterval(tickRecorder, 250) };
+  tickRecorder();
+  renderRecorder();
+}
+
+async function finishRecording(cancel) {
+  const rec = state.rec;
+  if (rec?.phase !== "recording") return;
+  clearInterval(rec.timer);
+  rec.phase = cancel ? "cancelling" : "recognizing";
+  renderRecorder();
+  const result = await run(() => call("stt.stop", { cancel }));
+  state.rec = null;
+  renderRecorder();
+  if (cancel || !result) return;
+  const input = $("input");
+  input.value = (input.value.trim() ? input.value.trimEnd() + " " : "") + result.text;
+  resizeInput();
+  renderComposer();
+  input.focus();
+  if (state.settings.stt.autoSend) send();
+}
+
+async function installStt(modelId) {
+  if (state.download) {
+    toast(t("err.downloadBusy"), true);
+    return;
+  }
+  const stt = state.settings.stt;
+  if (!stt.supported) {
+    toast(t("tts.unsupportedSystem"), true);
+    return;
+  }
+  const model = stt.models.find((m) => m.id === modelId) || stt.models[0];
+  if (!(await ask(t("stt.installTitle"), t("stt.installText", model.mb), t("common.download")))) return;
+  if ($("settingsDialog").open) $("settingsDialog").close();
+  const result = await run(() => call("stt.install", { model: model.id }));
+  if (result) state.settings.stt = result;
+}
+
+function renderSttSettings(stt) {
+  const models = stt.models.map((model) => {
+    const option = create("option", "", model.name + (model.installed ? " ✓" : ""));
+    option.value = model.id;
+    return option;
+  });
+  $("setSttModel").replaceChildren(...models);
+  $("setSttModel").value = stt.model;
+  const languages = [["ui", t("stt.languageUi")], ["auto", t("stt.languageAuto")], ...stt.languages.map((l) => [l.code, l.name])];
+  $("setSttLanguage").replaceChildren(...languages.map(([value, text]) => {
+    const option = create("option", "", text);
+    option.value = value;
+    return option;
+  }));
+  $("setSttLanguage").value = stt.language;
+  $("setSttDevice").replaceChildren(...["", ...stt.devices].map((name) => {
+    const option = create("option", "", name || t("stt.deviceDefault"));
+    option.value = name;
+    return option;
+  }));
+  $("setSttDevice").value = stt.device;
+  $("setSttAutoSend").checked = stt.autoSend;
+  renderSttState();
+}
+
+function renderSttState() {
+  const stt = state.settings.stt;
+  const chosen = stt.models.find((m) => m.id === $("setSttModel").value);
+  $("sttState").textContent = t(!stt.supported ? "tts.unsupportedSystem" : chosen?.installed ? "stt.installed" : "stt.notInstalled");
+  $("sttInstallButton").hidden = !stt.supported || !!chosen?.installed;
+}
+
 /* ================= pengaturan ================= */
 
 function fillSelect(select, values, current) {
@@ -864,6 +986,7 @@ async function openSettings() {
   }));
   $("setLanguage").value = settings.language;
   renderSpeechSettings(settings.speech);
+  renderSttSettings(settings.stt);
   $("setGpu").checked = settings.useGpu;
   $("setThinking").checked = settings.thinking;
   fillSelect($("setContext"), settings.contextSizes, settings.contextSize);
@@ -884,6 +1007,10 @@ async function saveSettings(event) {
     speechVoice: Number($("setSpeechVoice").value),
     speechSpeed: Number($("setSpeechSpeed").value),
     speechAutoRead: $("setSpeechAutoRead").checked,
+    sttModel: $("setSttModel").value,
+    sttLanguage: $("setSttLanguage").value,
+    sttDevice: $("setSttDevice").value,
+    sttAutoSend: $("setSttAutoSend").checked,
     useGpu: $("setGpu").checked,
     thinking: $("setThinking").checked,
     contextSize: Number($("setContext").value),
@@ -984,6 +1111,16 @@ function wire() {
 
   $("settingsForm").addEventListener("submit", saveSettings);
   $("speechInstallButton").addEventListener("click", installSpeech);
+  $("sttInstallButton").addEventListener("click", () => installStt($("setSttModel").value));
+  $("setSttModel").addEventListener("change", () => {
+    const stt = state.settings.stt;
+    const copy = { ...stt, model: $("setSttModel").value };
+    $("sttInstallButton").hidden = !stt.supported || !!stt.models.find((m) => m.id === copy.model)?.installed;
+    $("sttState").textContent = t(stt.models.find((m) => m.id === copy.model)?.installed ? "stt.installed" : "stt.notInstalled");
+  });
+  $("micButton").addEventListener("click", toggleMic);
+  $("recDone").addEventListener("click", () => finishRecording(false));
+  $("recCancel").addEventListener("click", () => finishRecording(true));
   $("pickModelsFolder").addEventListener("click", async () => {
     const path = await run(() => call("dialog.modelsFolder"), $("settingsError"));
     if (path) $("setModelsFolder").value = path;
@@ -996,7 +1133,14 @@ function wire() {
 
   $("imageViewer").addEventListener("click", () => ($("imageViewer").hidden = true));
   document.addEventListener("keydown", (e) => {
-    if (e.key === "Escape") $("imageViewer").hidden = true;
+    if (e.key === "Escape") {
+      $("imageViewer").hidden = true;
+      if (state.rec?.phase === "recording") finishRecording(true);
+    }
+    if (e.key === "Enter" && state.rec?.phase === "recording") {
+      e.preventDefault();
+      finishRecording(false);
+    }
     if (e.ctrlKey && e.key.toLowerCase() === "n") {
       e.preventDefault();
       if (!document.querySelector("dialog[open]")) newChat();

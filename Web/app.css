@@ -167,6 +167,14 @@ header { display: flex; align-items: center; gap: 8px; padding: 10px 14px; }
 .message-tools .speak.speaking { opacity: 1; color: var(--accent); }
 .license-link { color: #6cb6ff; cursor: pointer; text-decoration: underline; }
 
+#micButton.recording { color: #fff; background: #dc2626; }
+#micButton.recording:hover { background: #b91c1c; }
+#recorder { display: flex; align-items: center; gap: 12px; padding: 6px 4px 8px; }
+.rec-dot { width: 10px; height: 10px; border-radius: 50%; background: #dc2626; animation: pulse 1.2s infinite; flex: none; }
+#recBars { display: flex; align-items: center; gap: 3px; height: 34px; flex: none; }
+#recBars span { width: 3px; height: 4px; border-radius: 2px; background: var(--accent); transition: height .08s linear; }
+#recStatus { flex: 1; min-width: 0; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
 .gen-status { display: flex; align-items: center; gap: 10px; color: var(--muted); font-size: 14px; font-style: italic; min-height: 26px; }
 .gen-status::before { content: ""; width: 15px; height: 15px; border: 2px solid var(--accent); border-top-color: transparent; border-radius: 50%; animation: spin .8s linear infinite; flex: none; }
 

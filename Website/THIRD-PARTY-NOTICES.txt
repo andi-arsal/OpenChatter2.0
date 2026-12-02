@@ -10,6 +10,12 @@ disertakan saat Open Chatter dibagikan ulang.
 Engine llama.cpp dan model AI TIDAK disertakan; keduanya diunduh oleh pengguna
 dari sumbernya dan mengikuti lisensinya masing-masing.
 
+Pengenalan suara (opsional, diunduh dari dalam aplikasi, tidak disertakan): model OpenAI Whisper
+dalam format ONNX int8 hasil konversi proyek sherpa-onnx, dan Silero VAD. Whisper (c) 2022 OpenAI:
+lisensi MIT di repositori kodenya (https://github.com/openai/whisper/blob/main/LICENSE), sedangkan kartu
+model di Hugging Face menyebut Apache-2.0; keduanya longgar. Silero VAD (c) 2020-present Silero Team,
+MIT License (https://github.com/snakers4/silero-vad/blob/master/LICENSE).
+
 Installer menyertakan di folder "voice": model suara Supertonic 3 versi int8
 (BigScience OpenRAIL-M, memuat batasan pemakaian), ONNX Runtime (MIT), dan pustaka
 native sherpa-onnx (Apache 2.0). Lisensi lengkapnya ada di folder tersebut.

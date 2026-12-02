@@ -27,8 +27,13 @@ namespace OpenChatter2._0.Host
         private readonly Form owner;
         private readonly Action<string, object> emit;
         private readonly LlamaEngine engine = new LlamaEngine();
-        private readonly SpeechEngine speech = new SpeechEngine(Path.Combine(AppPaths.Root, "tts"),
+        // Pustaka native sherpa-onnx dipakai bersama oleh suara (TTS) dan pengenalan suara (STT).
+        private readonly SherpaRuntime sherpa = new SherpaRuntime(Path.Combine(AppPaths.Root, "tts"),
             Path.Combine(Application.StartupPath, "voice"));
+        private readonly SpeechEngine speech;
+        private readonly SpeechRecognizer recognizer;
+        private MicRecorder mic;
+        private CancellationTokenSource recognizing;
         private readonly ChatService chatService;
         private readonly ChatStore store;
         private AppSettings settings = AppSettings.Load();
@@ -59,6 +64,9 @@ namespace OpenChatter2._0.Host
             this.owner = owner;
             this.emit = emit;
             L.Use(settings.Language);
+            speech = new SpeechEngine(sherpa, Path.Combine(AppPaths.Root, "tts"),
+                Path.Combine(Application.StartupPath, "voice"));
+            recognizer = new SpeechRecognizer(sherpa, Path.Combine(AppPaths.Root, "stt"));
             chatService = new ChatService(engine, () => settings);
             store = new ChatStore(ChatStore.DefaultFolder);
             store.ImportLegacy(AppPaths.HistoryFile);
@@ -113,6 +121,14 @@ namespace OpenChatter2._0.Host
                 case "speech.prepare": return PrepareSpeech((string)args["text"]);
                 case "speech.synthesize":
                     return await SynthesizeAsync((string)args["text"], (string)args["language"]);
+                case "stt.install":
+                    await InstallSttAsync((string)args["model"]);
+                    return SttView();
+                case "stt.start":
+                    StartListening();
+                    return null;
+                case "stt.stop":
+                    return await StopListeningAsync((bool?)args["cancel"] == true);
                 case "settings.setSearchMode":
                     settings.SearchMode = (WebSearchMode)Math.Max(0, Math.Min(2, (int)args["mode"]));
                     settings.Save();
@@ -387,6 +403,135 @@ namespace OpenChatter2._0.Host
             return new { audio = Convert.ToBase64String(wave) };
         }
 
+        // ------------------------------------------------------------------ suara masuk (STT)
+
+        private object SttView()
+        {
+            var devices = new List<string>();
+            try { devices = MicRecorder.Devices(); }
+            catch (DllNotFoundException) { }
+            return new
+            {
+                supported = SherpaRuntime.IsSupportedSystem,
+                installed = recognizer.IsInstalled(settings.SttModel),
+                model = settings.SttModel,
+                models = SpeechRecognizer.Models.Select(m => new
+                {
+                    id = m.Id,
+                    name = L.T(m.NameKey, (int)Math.Round(m.DownloadBytes / 1048576.0)),
+                    mb = (int)Math.Round(m.DownloadBytes / 1048576.0),
+                    installed = recognizer.IsInstalled(m.Id)
+                }).ToList(),
+                language = settings.SttLanguage,
+                languages = L.All.Select(l => new { code = l.Code, name = l.Name }),
+                device = settings.SttDevice,
+                devices,
+                autoSend = settings.SttAutoSend
+            };
+        }
+
+        private async Task InstallSttAsync(string modelId)
+        {
+            if (download != null)
+                throw new InvalidOperationException(L.T("err.downloadBusy"));
+            var model = SpeechRecognizer.Find(modelId);
+            await RunDownloadAsync((progress, token) => recognizer.InstallAsync(model.Id, progress, token));
+            if (recognizer.IsInstalled(model.Id))
+            {
+                settings.SttModel = model.Id;
+                settings.Save();
+                emit("toast", L.T("stt.installDone"));
+            }
+        }
+
+        /// <summary>Kode bahasa Whisper dari pengaturan; kosong berarti dideteksi otomatis.</summary>
+        private string SttLanguageCode()
+        {
+            string value = settings.SttLanguage;
+            if (value == "auto")
+                return "";
+            if (value != "ui" && L.All.Any(l => l.Code == value))
+                return SpeechRecognizer.WhisperLanguage(value);
+            return SpeechRecognizer.WhisperLanguage(L.Current.Code);
+        }
+
+        private void PostToPage(Action action)
+        {
+            // Perekam berjalan di thread lain, sedangkan WebView hanya boleh dipakai dari thread tampilan.
+            if (owner.IsHandleCreated && !owner.IsDisposed)
+                owner.BeginInvoke(action);
+        }
+
+        private void StartListening()
+        {
+            if (mic != null || recognizing != null)
+                throw new InvalidOperationException(L.T("stt.busy"));
+            if (!recognizer.IsInstalled(settings.SttModel))
+                throw new InvalidOperationException(L.T("stt.notReady"));
+
+            var recorder = new MicRecorder();
+            recorder.Level += level => PostToPage(() =>
+            {
+                if (mic == recorder)
+                    emit("stt.level", new { level, seconds = recorder.Seconds });
+            });
+            recorder.LimitReached += () => PostToPage(() =>
+            {
+                if (mic == recorder)
+                    emit("stt.limit", new { minutes = MicRecorder.MaxSeconds / 60 });
+            });
+            try
+            {
+                recorder.Start(settings.SttDevice);
+            }
+            catch
+            {
+                recorder.Dispose();
+                throw;
+            }
+            mic = recorder;
+        }
+
+        /// <returns>Teks hasil pengenalan, atau null bila dibatalkan.</returns>
+        private async Task<object> StopListeningAsync(bool cancel)
+        {
+            var recorder = mic;
+            if (recorder == null)
+                throw new InvalidOperationException(L.T("stt.busy"));
+            mic = null;
+            float[] samples;
+            float peak;
+            try
+            {
+                samples = recorder.Stop();
+                peak = recorder.Peak;
+            }
+            finally
+            {
+                recorder.Dispose();
+            }
+            if (cancel)
+                return null;
+            if (samples.Length < MicRecorder.SampleRate * 0.4)
+                throw new InvalidOperationException(L.T("stt.tooShort"));
+            if (peak < 0.0005f)
+                throw new InvalidOperationException(L.T("stt.noSignal"));
+
+            recognizing = new CancellationTokenSource();
+            try
+            {
+                string text = await recognizer.RecognizeAsync(samples, settings.SttModel, SttLanguageCode(), recognizing.Token);
+                if (text.Length == 0)
+                    throw new InvalidOperationException(L.T("stt.noSpeech"));
+                return new { text };
+            }
+            finally
+            {
+                recognizing.Dispose();
+                recognizing = null;
+            }
+        }
+
         // ------------------------------------------------------------------ chat
 
         private Conversation Find(string id)
@@ -591,6 +736,7 @@ namespace OpenChatter2._0.Host
                 languages = L.All.Select(l => new { code = l.Code, name = l.Name }),
                 searchMode = (int)settings.SearchMode,
                 speech = SpeechView(),
+                stt = SttView(),
                 useGpu = settings.UseGpu,
                 thinking = settings.EnableThinking,
                 contextSize = settings.ContextSize,
@@ -632,6 +778,18 @@ namespace OpenChatter2._0.Host
                 if (SpeechSpeeds.Contains(speed))
                     settings.SpeechSpeed = speed;
                 settings.SpeechAutoRead = (bool)args["speechAutoRead"];
+            }
+            if (args["sttModel"] != null)
+            {
+                string model = (string)args["sttModel"];
+                if (SpeechRecognizer.Models.Any(m => m.Id == model))
+                    settings.SttModel = model;
+                string spoken = (string)args["sttLanguage"];
+                if (spoken == "ui" || spoken == "auto" || L.All.Any(l => l.Code == spoken))
+                    settings.SttLanguage = spoken;
+                string device = (string)args["sttDevice"] ?? "";
+                settings.SttDevice = device.Length == 0 || MicRecorder.Devices().Contains(device) ? device : "";
+                settings.SttAutoSend = (bool)args["sttAutoSend"];
             }
             string language = (string)args["language"];
             bool languageChanged = language != L.Current.Code && L.All.Any(l => l.Code == language);
@@ -737,6 +895,9 @@ namespace OpenChatter2._0.Host
             // tidak mungkin menahan thread UI saat dibatalkan.
             engine.Dispose();
             speech.Dispose();
+            mic?.Dispose();
+            recognizing?.Cancel();
+            recognizer.Dispose();
             running?.Cancel.Cancel();
             download?.Cancel();
             loading?.Cancel();

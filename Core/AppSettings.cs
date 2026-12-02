@@ -30,6 +30,11 @@ namespace OpenChatter2._0.Core
         public int SpeechVoice { get; set; } = 0;
         public double SpeechSpeed { get; set; } = 1.0;
         public bool SpeechAutoRead { get; set; } = false;
+        public string SttModel { get; set; } = "small";
+        /// <summary>"ui" = bahasa antarmuka, "auto" = deteksi otomatis, atau kode bahasa (lihat L.All).</summary>
+        public string SttLanguage { get; set; } = "ui";
+        public string SttDevice { get; set; } = "";
+        public bool SttAutoSend { get; set; } = false;
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
         public string ModelsFolder { get; set; } = "";
         public string LastModel { get; set; } = "";

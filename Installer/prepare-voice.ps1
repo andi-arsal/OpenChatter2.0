@@ -1,21 +1,24 @@
 # Menyiapkan file suara yang disertakan di dalam installer: Installer\voice\
-# Versi dan SHA-256 sama dengan yang dipakai aplikasi (Core\SpeechEngine.cs). Dipanggil oleh build-installer.ps1.
+# Versi dan SHA-256 sama dengan yang dipakai aplikasi (Core\SpeechEngine.cs dan Core\SherpaRuntime.cs).
+# Dipanggil oleh build-installer.ps1.
 # Unduhan disimpan di Installer\voice-cache\ sehingga hanya sekali.
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
 [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor [Net.SecurityProtocolType]::Tls12
 $inst = $PSScriptRoot
-$engine = Get-Content (Join-Path (Split-Path -Parent $inst) 'Core\SpeechEngine.cs') -Raw
-function Get-Constant([string]$name) {
-  if ($engine -notmatch "const string $name = `"([^`"]+)`"") { throw "Konstanta $name tidak ditemukan di SpeechEngine.cs" }
+$core = Split-Path -Parent $inst
+$engine = Get-Content (Join-Path $core 'Core\SpeechEngine.cs') -Raw
+$runtimeSource = Get-Content (Join-Path $core 'Core\SherpaRuntime.cs') -Raw
+function Get-Constant([string]$source, [string]$file, [string]$name) {
+  if ($source -notmatch "const string $name = `"([^`"]+)`"") { throw "Konstanta $name tidak ditemukan di $file" }
   $Matches[1]
 }
-$model = Get-Constant 'ModelName'
-$runtimeVersion = Get-Constant 'RuntimeVersion'
+$model = Get-Constant $engine 'SpeechEngine.cs' 'ModelName'
+$runtimeVersion = Get-Constant $runtimeSource 'SherpaRuntime.cs' 'Version'
 $downloads = @(
-  @{ File = 'model.tar.bz2'; Sha = Get-Constant 'ModelSha256'
+  @{ File = 'model.tar.bz2'; Sha = Get-Constant $engine 'SpeechEngine.cs' 'ModelSha256'
      Url = "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/$model.tar.bz2" },
-  @{ File = "runtime-$runtimeVersion.nupkg"; Sha = Get-Constant 'RuntimeSha256'
+  @{ File = "runtime-$runtimeVersion.nupkg"; Sha = Get-Constant $runtimeSource 'SherpaRuntime.cs' 'Sha256'
      Url = "https://api.nuget.org/v3-flatcontainer/org.k2fsa.sherpa.onnx.runtime.win-x64/$runtimeVersion/org.k2fsa.sherpa.onnx.runtime.win-x64.$runtimeVersion.nupkg" })
 
 $cache = Join-Path $inst 'voice-cache'

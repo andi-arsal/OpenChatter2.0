@@ -132,7 +132,10 @@
     <Compile Include="Core\L.cs" />
     <Compile Include="Core\LlamaEngine.cs" />
     <Compile Include="Core\SearchRouter.cs" />
+    <Compile Include="Core\MicRecorder.cs" />
+    <Compile Include="Core\SherpaRuntime.cs" />
     <Compile Include="Core\SpeechEngine.cs" />
+    <Compile Include="Core\SpeechRecognizer.cs" />
     <Compile Include="Core\SpeechText.cs" />
     <!-- Terjemahan antarmuka: satu file per bahasa -->
     <EmbeddedResource Include="Lang\*.txt">

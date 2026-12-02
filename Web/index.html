@@ -42,6 +42,7 @@
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
       <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" /></symbol>
+      <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7" /></symbol>
       <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M24 12a12 12 0 10-13.9 11.85v-8.38H7.08V12h3.02V9.36c0-2.98 1.78-4.63 4.5-4.63 1.3 0 2.67.23 2.67.23v2.93h-1.5c-1.48 0-1.94.92-1.94 1.86V12h3.3l-.53 3.47h-2.77v8.38A12 12 0 0024 12z" /></symbol>
       <symbol id="i-instagram" viewBox="0 0 24 24">
         <rect x="3" y="3" width="18" height="18" rx="5" />
@@ -109,12 +110,22 @@
                 <svg><use href="#i-close" /></svg>
               </button>
             </div>
+            <div id="recorder" hidden>
+              <span class="rec-dot"></span>
+              <div id="recBars" aria-hidden="true"></div>
+              <span id="recStatus" class="muted"></span>
+              <button type="button" id="recCancel" class="button" data-i18n="stt.cancel">Batal</button>
+              <button type="button" id="recDone" class="button primary" data-i18n="stt.done">Selesai</button>
+            </div>
             <textarea id="input" rows="1" dir="auto" placeholder="Kirim pesan..." data-i18n-placeholder="composer.placeholder"></textarea>
             <div class="composer-bar">
               <button id="attachButton" class="icon-button" title="Lampirkan gambar" data-i18n-title="composer.attach">
                 <svg><use href="#i-image" /></svg>
               </button>
               <input id="fileInput" type="file" accept="image/*" hidden />
+              <button id="micButton" class="icon-button" data-i18n-title="stt.mic" title="Bicara (rekam suara)">
+                <svg><use href="#i-mic" /></svg>
+              </button>
               <label class="search-mode" title="Otomatis: mencari hanya jika butuh info terbaru. Query dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan." data-i18n-title="composer.searchTitle">
                 <svg><use href="#i-globe" /></svg>
                 <select id="searchMode">
@@ -200,6 +211,19 @@
         </div>
         <label class="check"><input id="setSpeechAutoRead" type="checkbox" /><span data-i18n="tts.autoRead">Bacakan jawaban secara otomatis</span></label>
         <p class="muted"><span data-i18n="tts.aiVoice">Suara ini dibuat oleh mesin (AI).</span> <a id="speechLicense" class="license-link" data-i18n="tts.licenseLink">Baca lisensi lengkap</a></p>
+
+        <h3 data-i18n="stt.section">Suara masuk (Whisper)</h3>
+        <div class="row">
+          <span id="sttState" class="muted"></span>
+          <button type="button" id="sttInstallButton" class="button" data-i18n="stt.install">Unduh model</button>
+        </div>
+        <label class="field"><span data-i18n="stt.model">Model</span><select id="setSttModel"></select></label>
+        <div class="columns">
+          <label class="field"><span data-i18n="stt.language">Bahasa yang diucapkan</span><select id="setSttLanguage"></select></label>
+          <label class="field"><span data-i18n="stt.device">Mikrofon</span><select id="setSttDevice"></select></label>
+        </div>
+        <label class="check"><input id="setSttAutoSend" type="checkbox" /><span data-i18n="stt.autoSend">Kirim pesan otomatis setelah dikenali</span></label>
+        <p class="muted" data-i18n="stt.privacy">Rekaman hanya diproses di komputer ini dan tidak disimpan.</p>
 
         <h3>Engine llama.cpp</h3>
         <label class="check"><input id="setGpu" type="checkbox" /><span data-i18n="settings.gpu">Akselerasi GPU (Vulkan)</span></label>
