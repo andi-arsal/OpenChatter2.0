@@ -1,5 +1,5 @@
 # Mengemas aplikasi (bin\Release) menjadi payload.llarchive memakai mesin arsip LLArchiver.exe.
-# LLArchiver.exe adalah x86, jadi skrip ini harus dijalankan di PowerShell 32-bit (diatur oleh build-installer.ps1).
+# Skrip ini harus dijalankan di PowerShell yang bitnya sama dengan LLArchiver.exe, x86 atau x64 (diatur oleh build-installer.ps1).
 param(
   [Parameter(Mandatory = $true)][string]$LLArchiver,
   [switch]$WithoutVoice

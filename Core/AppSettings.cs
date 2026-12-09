@@ -15,6 +15,7 @@ namespace OpenChatter2._0.Core
 
         public static string SettingsFile { get { return Path.Combine(Root, "settings.json"); } }
         public static string HistoryFile { get { return Path.Combine(Root, "history.json"); } }
+        public static string ImagesDir { get { return Path.Combine(Root, "images"); } }
         public static string EngineDir { get { return Path.Combine(Root, "engine"); } }
         public static string EngineLog { get { return Path.Combine(Root, "engine.log"); } }
         public static string DefaultModelsDir { get { return Path.Combine(Root, "models"); } }
@@ -36,6 +37,9 @@ namespace OpenChatter2._0.Core
         public string SttDevice { get; set; } = "";
         public bool SttAutoSend { get; set; } = false;
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
+        public bool AgentMode { get; set; } = false;
+        /// <summary>Folder kerja agent; kosong = AgentTools.DefaultWorkspace.</summary>
+        public string AgentFolder { get; set; } = "";
         public string ModelsFolder { get; set; } = "";
         public string LastModel { get; set; } = "";
         public string CustomServerPath { get; set; } = "";

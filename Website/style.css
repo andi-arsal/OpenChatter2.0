@@ -88,7 +88,22 @@ footer .fade { height: 70px; background: linear-gradient(to bottom, var(--bg), #
   .download { width: 100%; padding: 15px 16px; }
   .foot-columns { grid-template-columns: 1fr; }
 }
+
+/* Efek fade: elemen muncul perlahan saat masuk layar (script.js menambahkan kelas .reveal dan .visible).
+   Hanya berlaku bila JavaScript aktif, supaya halaman tetap terbaca tanpa JavaScript. */
+.js .reveal {
+  opacity: 0;
+  transform: translateY(18px);
+  transition: opacity .75s ease, transform .75s cubic-bezier(.2, .7, .2, 1);
+  transition-delay: var(--delay, 0ms);
+}
+.js .reveal.visible { opacity: 1; transform: none; }
+
 @media (prefers-reduced-motion: reduce) {
   html { scroll-behavior: auto; }
   .download { transition: none; }
+  .js .reveal { opacity: 1; transform: none; transition: none; }
+}
+@media print {
+  .js .reveal { opacity: 1; transform: none; transition: none; }
 }

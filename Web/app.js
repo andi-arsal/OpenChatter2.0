@@ -267,6 +267,27 @@ function assistantShell() {
   return element;
 }
 
+/** Gambar hasil pencarian: file lokal dari aplikasi; klik membuka halaman sumbernya di browser. */
+function imageGallery(images) {
+  const gallery = create("div", "gallery");
+  for (const item of images) {
+    const link = create("a");
+    link.href = item.link;
+    link.target = "_blank";
+    link.rel = "noopener noreferrer";
+    link.title = item.title || "";
+    const image = create("img");
+    image.src = "img/" + item.file;
+    image.alt = item.title || "";
+    image.loading = "lazy";
+    image.addEventListener("load", () => state.stick && scrollToEnd());
+    image.addEventListener("error", () => link.remove()); // file sudah dibersihkan dari cache
+    link.append(image);
+    gallery.append(link);
+  }
+  return gallery;
+}
+
 function messageElement(message) {
   if (message.role === "user") {
     const element = create("div", "message user");
@@ -296,6 +317,7 @@ function messageElement(message) {
     renderMarkdown(body, message.content);
     content.append(body);
   }
+  if (message.images?.length) content.append(imageGallery(message.images));
   if (message.note) content.append(create("div", "note", "⚠ " + message.note));
   if (message.content) {
     const tools = create("div", "message-tools");
@@ -1095,6 +1117,13 @@ function wire() {
   $("searchMode").addEventListener("change", (e) =>
     run(() => call("settings.setSearchMode", { mode: Number(e.target.value) })));
 
+  $("agentMode").addEventListener("change", (e) =>
+    run(() => call("settings.setAgent", { on: e.target.checked })));
+  $("agentToggle").addEventListener("contextmenu", (e) => {
+    e.preventDefault();
+    run(() => call("open.agentFolder"));
+  });
+
   for (const tab of document.querySelectorAll("[data-tab]"))
     tab.addEventListener("click", () => showTab(tab.dataset.tab));
   for (const close of document.querySelectorAll("[data-close]"))
@@ -1172,6 +1201,7 @@ async function start() {
   });
   applyLanguage(data.language);
   $("searchMode").value = data.settings.searchMode;
+  $("agentMode").checked = data.settings.agent;
   $("aboutBuild").textContent = data.engineBuild;
   $("aboutChatsFolder").textContent = data.chatsFolder;
   renderRecommended();

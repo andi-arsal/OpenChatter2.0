@@ -123,6 +123,9 @@
     <Compile Include="Host\AppController.cs" />
     <Compile Include="Host\EmbeddedLibraries.cs" />
     <Compile Include="Host\MetroDpi.cs" />
+    <Compile Include="Core\AgentTools.cs" />
+    <Compile Include="Core\ImageFinder.cs" />
+    <Compile Include="Core\SafeHttp.cs" />
     <Compile Include="Core\AppSettings.cs" />
     <Compile Include="Core\ChatService.cs" />
     <Compile Include="Core\ChatStore.cs" />

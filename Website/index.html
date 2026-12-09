@@ -2,13 +2,14 @@
 <html lang="id">
   <head>
     <meta charset="utf-8" />
+    <script>document.documentElement.classList.add("js");</script>
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Open Chatter 2.0 — Unduh</title>
     <meta name="description" content="Open Chatter 2.0: aplikasi chat AI lokal untuk Windows dengan llama.cpp dan model dari Hugging Face. Gratis, lisensi MIT." />
     <link rel="icon" type="image/png" href="favicon.png" />
 
-    <!-- Pratinjau tautan (WhatsApp, Facebook, Telegram, dll).
-         Setelah domain diketahui, tambahkan og:url dan ubah og:image menjadi alamat lengkap (https://domain/og-image.png). -->
+    <!-- Pratinjau tautan (WhatsApp, Facebook, Telegram, dll). Untuk GitHub Pages, og:url dan og:image
+         (alamat lengkap) diisi otomatis oleh Installer\publish-pages.ps1. -->
     <meta property="og:type" content="website" />
     <meta property="og:site_name" content="Open Chatter" />
     <meta property="og:title" content="Open Chatter 2.0 — Unduh / Download" />
@@ -105,7 +106,11 @@
           </article>
           <article>
             <h3 data-en="Web search when needed">Pencarian web bila perlu</h3>
-            <p data-en="No API key. It can search automatically for recent information and lists its sources. You can also turn it off.">Tanpa API key. Bisa mencari informasi terbaru secara otomatis dan menampilkan sumbernya. Bisa juga dimatikan.</p>
+            <p data-en="No API key. It can search automatically for recent information and lists its sources. You can also turn it off. Pictures from the source pages are shown too; they are downloaded and stored on your computer.">Tanpa API key. Bisa mencari informasi terbaru secara otomatis dan menampilkan sumbernya. Bisa juga dimatikan. Gambar dari halaman sumber ikut ditampilkan; gambarnya diunduh dan disimpan di komputer Anda.</p>
+          </article>
+          <article>
+            <h3 data-en="Agent mode">Mode Agent</h3>
+            <p data-en="Tick “Agent” and give a task. The AI plans step by step and uses tools: web search, opening web pages, and reading or writing files in its own workspace folder. It cannot run commands or touch other folders. Results depend on the model; larger models work better.">Centang “Agent” lalu beri tugas. AI merencanakan langkah demi langkah dan memakai tool: pencarian web, membuka halaman web, serta membaca atau menulis file di folder kerjanya sendiri. Ia tidak bisa menjalankan perintah atau menyentuh folder lain. Hasilnya bergantung pada model; model yang lebih besar bekerja lebih baik.</p>
           </article>
           <article>
             <h3 data-en="17 interface languages">17 bahasa antarmuka</h3>
@@ -142,7 +147,7 @@
         </details>
         <details>
           <summary data-en="Is any of my data sent to the internet?">Apakah ada data saya yang dikirim ke internet?</summary>
-          <p data-en="The AI model runs on your computer and chats are saved there. Voice recordings from the microphone are processed on your computer and are not saved. When web search is used, the search query is sent to Parallel (parallel.ai), or to Wikipedia as a fallback. For follow-up questions the query may include parts of the conversation. Search is automatic by default; choose “Web: Off” under the message box to disable it. Downloading the engine and models connects to GitHub and Hugging Face.">Model AI berjalan di komputer Anda dan chat disimpan di sana. Rekaman suara dari mikrofon diproses di komputer dan tidak disimpan. Saat pencarian web dipakai, kata kunci dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan. Untuk pertanyaan lanjutan, kata kunci bisa memuat sebagian isi percakapan. Secara bawaan pencarian bersifat otomatis; pilih “Web: Mati” di bawah kotak pesan untuk mematikannya. Pengunduhan engine dan model terhubung ke GitHub dan Hugging Face.</p>
+          <p data-en="The AI model runs on your computer and chats are saved there. Voice recordings from the microphone are processed on your computer and are not saved. When web search is used, the search query is sent to Parallel (parallel.ai), or to Wikipedia as a fallback. Pictures shown with answers are downloaded from the result pages, so those sites can see your IP address; the pictures are stored on your computer. Agent mode can open web pages the model asks for, and only writes files in its own workspace folder. For follow-up questions the query may include parts of the conversation. Search is automatic by default; choose “Web: Off” under the message box to disable it. Downloading the engine and models connects to GitHub and Hugging Face.">Model AI berjalan di komputer Anda dan chat disimpan di sana. Rekaman suara dari mikrofon diproses di komputer dan tidak disimpan. Saat pencarian web dipakai, kata kunci dikirim ke Parallel (parallel.ai), atau ke Wikipedia sebagai cadangan. Gambar pendamping diunduh dari halaman hasil pencarian, sehingga situs itu dapat melihat alamat IP Anda; gambar disimpan di komputer Anda. Mode Agent bisa membuka halaman web yang diminta modelnya, dan hanya menulis file di folder kerjanya. Untuk pertanyaan lanjutan, kata kunci bisa memuat sebagian isi percakapan. Secara bawaan pencarian bersifat otomatis; pilih “Web: Mati” di bawah kotak pesan untuk mematikannya. Pengunduhan engine dan model terhubung ke GitHub dan Hugging Face.</p>
         </details>
         <details>
           <summary data-en="What may I not do with the voice?">Apa yang tidak boleh dilakukan dengan suaranya?</summary>
@@ -179,6 +184,7 @@
             <h4 data-en="Legal">Legal</h4>
             <a href="LICENSE.txt" data-en="MIT License">Lisensi MIT</a>
             <a href="voice-model-license.txt" data-en="Voice model license">Lisensi model suara</a>
+            <a href="https://github.com/andi-arsal/OpenChatter2.0" target="_blank" rel="noopener" data-en="Source code">Kode sumber</a>
             <a href="THIRD-PARTY-NOTICES.txt" data-en="Third-party notices">Komponen pihak ketiga</a>
           </div>
           <div>

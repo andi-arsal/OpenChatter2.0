@@ -72,4 +72,27 @@
   setLanguage(lang, false);
 
   document.getElementById('year').textContent = new Date().getFullYear();
+
+  // ---------- efek fade saat elemen masuk layar ----------
+  var targets = document.querySelectorAll(
+    '.top, .hero > *, section > h2, section > h3, .cards article, .list li, details, .foot-columns > div, .copyright');
+  var order = new Map();   // urutan tiap elemen di dalam induknya, untuk jeda bertahap
+  targets.forEach(function (el) {
+    var position = order.get(el.parentNode) || 0;
+    order.set(el.parentNode, position + 1);
+    el.classList.add('reveal');
+    el.style.setProperty('--delay', Math.min(position, 6) * 90 + 'ms');
+  });
+  if ('IntersectionObserver' in window) {
+    var observer = new IntersectionObserver(function (entries) {
+      entries.forEach(function (entry) {
+        if (!entry.isIntersecting) return;
+        entry.target.classList.add('visible');
+        observer.unobserve(entry.target);
+      });
+    }, { threshold: 0.1, rootMargin: '0px 0px -5% 0px' });
+    targets.forEach(function (el) { observer.observe(el); });
+  } else {
+    targets.forEach(function (el) { el.classList.add('visible'); });   // browser lama: tampilkan langsung
+  }
 })();

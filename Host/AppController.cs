@@ -57,10 +57,12 @@ namespace OpenChatter2._0.Host
             public StringBuilder Answer = new StringBuilder();
             public string Status = "";
             public string Text = "";
+            public List<ImageHit> Images;
         }
 
         public AppController(Form owner, Action<string, object> emit)
         {
+            ImageFinder.Prune(TimeSpan.FromDays(60));
             this.owner = owner;
             this.emit = emit;
             L.Use(settings.Language);
@@ -132,6 +134,13 @@ namespace OpenChatter2._0.Host
                 case "settings.setSearchMode":
                     settings.SearchMode = (WebSearchMode)Math.Max(0, Math.Min(2, (int)args["mode"]));
                     settings.Save();
+                    return null;
+                case "settings.setAgent":
+                    settings.AgentMode = (bool)args["on"];
+                    settings.Save();
+                    return null;
+                case "open.agentFolder":
+                    OpenFolder(string.IsNullOrWhiteSpace(settings.AgentFolder) ? AgentTools.DefaultWorkspace : settings.AgentFolder);
                     return null;
                 case "settings.get": return SettingsView();
                 case "settings.save":
@@ -657,7 +666,7 @@ namespace OpenChatter2._0.Host
             string content = current.Answer.ToString().Trim();
             if (content.Length == 0 && note == null)
                 note = L.T("note.emptyAnswer");
-            var message = new ChatMessage("assistant", content) { Note = note };
+            var message = new ChatMessage("assistant", content) { Note = note, Images = current.Images };
             current.Chat.Messages.Add(message);
             current.Chat.UpdatedAt = DateTime.Now;
             try
@@ -705,6 +714,11 @@ namespace OpenChatter2._0.Host
                 emit("generation.status", new { chatId, text });
             }
 
+            public void Images(List<ImageHit> images)
+            {
+                generation.Images = images;
+            }
+
             public void Update(string markdown)
             {
                 generation.Status = "";
@@ -735,6 +749,7 @@ namespace OpenChatter2._0.Host
                 language = L.Current.Code,
                 languages = L.All.Select(l => new { code = l.Code, name = l.Name }),
                 searchMode = (int)settings.SearchMode,
+                agent = settings.AgentMode,
                 speech = SpeechView(),
                 stt = SttView(),
                 useGpu = settings.UseGpu,

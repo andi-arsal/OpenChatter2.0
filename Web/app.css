@@ -285,3 +285,9 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 @keyframes spin { to { transform: rotate(360deg); } }
 @keyframes pulse { 50% { opacity: .4; transform: scale(1.25); } }
 @keyframes bounce { 0%, 60%, 100% { opacity: .35; transform: translateY(0); } 30% { opacity: 1; transform: translateY(-6px); } }
+.agent-toggle { display: flex; align-items: center; gap: 4px; color: var(--muted); font-size: 13px; cursor: pointer; padding: 4px; user-select: none; }
+.agent-toggle:hover { color: var(--text); }
+.agent-toggle:has(input:checked) { color: var(--accent, var(--text)); font-weight: 600; }
+.gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
+.gallery a { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--border, rgba(128,128,128,.3)); }
+.gallery img { display: block; height: 120px; width: auto; max-width: 220px; object-fit: cover; }

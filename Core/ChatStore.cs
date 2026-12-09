@@ -17,6 +17,8 @@ namespace OpenChatter2._0.Core
         public string Image { get; set; }
         /// <summary>Keterangan untuk ditampilkan saja (error, dihentikan); tidak dikirim ke model.</summary>
         public string Note { get; set; }
+        /// <summary>Gambar dari pencarian web (file di AppPaths.ImagesDir); hanya untuk ditampilkan.</summary>
+        public List<ImageHit> Images { get; set; }
 
         public ChatMessage() { }
 

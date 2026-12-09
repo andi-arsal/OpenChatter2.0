@@ -143,10 +143,30 @@ namespace OpenChatter2._0
             };
         }
 
+        private static readonly System.Text.RegularExpressions.Regex CachedImageName =
+            new System.Text.RegularExpressions.Regex(@"^[0-9a-f]{16}\.(jpg|png|gif|webp)$");
+
+        /// <summary>Hanya nama yang dibuat ImageFinder yang dilayani, jadi tidak ada path traversal.</summary>
+        private static byte[] ReadCachedImage(string name)
+        {
+            if (!CachedImageName.IsMatch(name))
+                return null;
+            try
+            {
+                string file = Path.Combine(AppPaths.ImagesDir, name);
+                return File.Exists(file) ? File.ReadAllBytes(file) : null;
+            }
+            catch (IOException)
+            {
+                return null;
+            }
+        }
+
         private void ServeResource(object sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
             string path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
-            byte[] bytes = EmbeddedLibraries.Read("web/" + path);
+            byte[] bytes = path.StartsWith("img/", StringComparison.Ordinal) ? ReadCachedImage(path.Substring(4))
+                                                                            : EmbeddedLibraries.Read("web/" + path);
             var environment = web.CoreWebView2.Environment;
             if (bytes == null)
             {
@@ -162,6 +182,9 @@ namespace OpenChatter2._0
                 case ".js": type = "application/javascript; charset=utf-8"; break;
                 case ".jpg":
                 case ".jpeg": type = "image/jpeg"; break;
+                case ".png": type = "image/png"; break;
+                case ".gif": type = "image/gif"; break;
+                case ".webp": type = "image/webp"; break;
                 default: type = "application/octet-stream"; break;
             }
             e.Response = environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK",

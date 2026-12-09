@@ -90,8 +90,11 @@ if ($LASTEXITCODE -ne 0) { throw "Build uninstaller gagal." }
 Invoke-Signing @("$inst\obj\uninstaller\out\Uninstall.exe") "Open Chatter Uninstall"
 
 Write-Host "2) Mengemas payload.llarchive (dikompres dengan LLArchiver, LZMA solid)..."
-$ps32 = "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
-if (-not (Test-Path $ps32)) { $ps32 = "powershell.exe" }
+# LLArchiver.exe bisa x86 atau x64; PowerShell yang memuatnya harus sama bitnya.
+$ps32 = "powershell.exe"
+$archiverArch = [Reflection.AssemblyName]::GetAssemblyName($LLArchiver).ProcessorArchitecture
+$ps32Path = "$env:WINDIR\SysWOW64\WindowsPowerShell\v1.0\powershell.exe"
+if ($archiverArch -eq 'X86' -and (Test-Path $ps32Path)) { $ps32 = $ps32Path }
 $packArgs = @('-LLArchiver', $LLArchiver)
 if ($WithoutVoice) { $packArgs += '-WithoutVoice' }
 & $ps32 -NoProfile -ExecutionPolicy Bypass -File "$inst\pack-payload.ps1" @packArgs

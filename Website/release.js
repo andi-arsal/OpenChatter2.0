@@ -1,5 +1,5 @@
 // Dibuat otomatis oleh Installer\update-website.ps1. Jangan diedit manual.
 window.RELEASE = {
-  setup: { bytes: 137114624, sha256: '5c140e149e3bf4547013e3a1e048881e60b641672cce6dbd6dd134f27d1c19aa' },
-  zip: { bytes: 136603975, sha256: '620391df49f9204d4df840db3ad23517a49428336692e350ee428d446a0ae209' }
+  setup: { bytes: 137127424, sha256: '1c406a51dc9b89f6cdd4b3cd287fe04f4a136cd8d5f216f5e713de86da3c671a' },
+  zip: { bytes: 136616299, sha256: '7705f1845d2e537fcccfb66ed3ade02bc4682c2030e38fd813417bed8c2dbb9a' }
 };
