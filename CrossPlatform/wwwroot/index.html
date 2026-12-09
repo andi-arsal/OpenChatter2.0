@@ -1,0 +1,21 @@
+<!doctype html>
+<html lang="id">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="color-scheme" content="dark"><title>Open Chatter</title><link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="shell">
+    <header><div><h1>Open Chatter</h1><p>Chat AI lokal</p></div><button id="settingsButton" class="secondary">Pengaturan</button></header>
+    <section id="settings" class="settings" hidden>
+      <label>Alamat llama-server <input id="endpoint" type="url" value="http://127.0.0.1:8080"></label>
+      <label>Model <select id="model"><option value="local-model">local-model</option></select></label>
+      <div class="row"><button id="refresh">Muat model</button><button id="save">Simpan</button><span id="notice" role="status"></span></div>
+      <small>Jalankan llama-server dengan API OpenAI-compatible, misalnya: <code>llama-server -m model.gguf --port 8080</code></small>
+    </section>
+    <section id="messages" aria-live="polite" aria-label="Percakapan"></section>
+    <form id="composer"><textarea id="prompt" rows="3" placeholder="Tulis pesan…" required></textarea><div class="row"><span id="status">Siap</span><button id="send" type="submit">Kirim</button></div></form>
+  </main>
+  <script src="app.js"></script>
+</body>
+</html>

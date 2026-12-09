@@ -1,313 +1,284 @@
 ﻿using System;
+using System.Diagnostics;
+using System.Drawing;
 using System.IO;
-using System.Net;
-using System.Text;
-using System.Threading;
-using System.Threading.Tasks;
+using System.Linq;
 using System.Windows.Forms;
+using MetroFramework;
+using MetroFramework.Forms;
+using Microsoft.Web.WebView2.Core;
+using Microsoft.Web.WebView2.WinForms;
 using Newtonsoft.Json;
 using Newtonsoft.Json.Linq;
-using Microsoft.Web.WebView2.Core;
-using System.Net.Http;
-using System.Linq;
-using System.Diagnostics;
+using Newtonsoft.Json.Serialization;
+using OpenChatter2._0.Core;
+using OpenChatter2._0.Host;
+using static OpenChatter2._0.Host.MetroDpi;
 
 namespace OpenChatter2._0
 {
-    public partial class MainForm : Form
+    /// <summary>
+    /// Jendela MetroForm berisi WebView2: menyajikan halaman dari dalam exe dan menjembatani pesannya.
+    /// </summary>
+    public class MainForm : MetroForm
     {
-        private HttpListener listener;
-        private string googleApiKey = "";
-        private string googleCX = "";
+        // Alamat semu; semua permintaan dijawab dari resource di dalam exe, tanpa server lokal.
+        private const string Origin = "https://openchatter.localhost/";
+
+        private const string ContentSecurityPolicy =
+            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
+            "connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+
+        private static readonly JsonSerializerSettings Json = new JsonSerializerSettings
+        {
+            ContractResolver = new CamelCasePropertyNamesContractResolver()
+        };
+
+        private readonly WebView2 web = new WebView2
+        {
+            Dock = DockStyle.Fill,
+            DefaultBackgroundColor = Color.FromArgb(17, 17, 17)
+        };
+
+        private AppController controller;
+        private bool pageReady;
+
+        private static MessageBoxOptions ReadingOrder
+        {
+            get
+            {
+                return L.Current.RightToLeft
+                    ? MessageBoxOptions.RtlReading | MessageBoxOptions.RightAlign
+                    : 0;
+            }
+        }
 
         public MainForm()
         {
-            InitializeComponent();
+            AutoScaleMode = AutoScaleMode.None;
+            Text = "Open Chatter 2.0";
+            Theme = MetroThemeStyle.Dark;
+            Style = MetroColorStyle.Teal;
+            ShadowType = MetroFormShadowType.AeroShadow;
+            StartPosition = FormStartPosition.CenterScreen;
+            try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
+            catch (ArgumentException) { }
+
+            var screen = Screen.PrimaryScreen.WorkingArea.Size;
+            Size = new Size(Math.Min(S(1180), screen.Width * 94 / 100),
+                            Math.Min(S(780), screen.Height * 94 / 100));
+            MinimumSize = new Size(Math.Min(S(800), screen.Width), Math.Min(S(640), screen.Height));
+            // Atas: judul Metro. Kanan/bawah disisakan agar pegangan resize MetroForm tidak tertutup.
+            Padding = new Padding(S(6), S(62), S(8), S(14));
+            Controls.Add(web);
+            MetroDpi.ScaleWindowButtons(this);
         }
 
-        public class SearchRequest
+        protected override async void OnShown(EventArgs e)
         {
-            public string action { get; set; }
-            public string query { get; set; }
-            public string model { get; set; }
-        }
-
-        public class AppSettings
-        {
-            public string GoogleAPIKey { get; set; }
-            public string GoogleCX { get; set; }
-        }
-
-        private async Task<string>GoogleSearch(string query)
-        {
-            string url =  
-                $"https://www.googleapis.com/customsearch/v1?q={Uri.EscapeDataString(query)}&key={googleApiKey}&cx={googleCX}";
-            using (HttpClient client = new HttpClient())
-            {
-                return await client.GetStringAsync(url);
-            }
-        }
-
-        public void LoadSettings()
-        {
+            base.OnShown(e);
             try
             {
-                string file = Path.Combine(Application.StartupPath,"settings.json");
-                if (!File.Exists(file))
-                    return;
-                string json = File.ReadAllText(file);
-                AppSettings settings = JsonConvert.DeserializeObject<AppSettings>(json);
-                googleApiKey = settings.GoogleAPIKey;
-                googleCX = settings.GoogleCX;
+                CoreWebView2Environment.SetLoaderDllFolderPath(
+                    EmbeddedLibraries.ExtractWebView2Loader(AppPaths.Root));
+                var environment = await CoreWebView2Environment.CreateAsync(
+                    null, Path.Combine(AppPaths.Root, "WebView2"));
+                await web.EnsureCoreWebView2Async(environment);
+                controller = new AppController(this, Emit);
+                Configure(web.CoreWebView2);
+                web.CoreWebView2.Navigate(Origin + "index.html");
+            }
+            catch (WebView2RuntimeNotFoundException)
+            {
+                if (MessageBox.Show(this, L.T("dialog.webview2Missing"), Text, MessageBoxButtons.YesNo,
+                        MessageBoxIcon.Warning, MessageBoxDefaultButton.Button1, ReadingOrder) == DialogResult.Yes)
+                    AppController.OpenWebLink("https://developer.microsoft.com/microsoft-edge/webview2/");
+                Close();
             }
             catch (Exception ex)
             {
-                MessageBox.Show(ex.Message,"Settings Error");
+                // Tanpa WebView2 tidak ada tampilan sama sekali, jadi error ditunjukkan lalu keluar.
+                MessageBox.Show(this, L.T("dialog.startFailed") + "\n" + ex.Message, Text,
+                    MessageBoxButtons.OK, MessageBoxIcon.Error, MessageBoxDefaultButton.Button1, ReadingOrder);
+                Close();
             }
         }
-        private string BuildPrompt(string question,string googleResult)
+
+        private void Configure(CoreWebView2 core)
         {
-            return
-            $@"Jawab pertanyaan pengguna berdasarkan
-            hasil pencarian Google berikut.
-            PERTANYAAN: {question}
-            HASIL GOOGLE: {googleResult}
-            Berikan jawaban yang rapi,
-            ringkas dan sertakan sumber link di akhir jawaban sebagai sumber referensi!";
-        }
-        private async Task<string> AskOllama(string model,string prompt)
-        {
-            using (HttpClient client = new HttpClient())
+            var options = core.Settings;
+            options.AreBrowserAcceleratorKeysEnabled = false;
+            options.IsZoomControlEnabled = false;
+            options.IsStatusBarEnabled = false;
+            options.IsGeneralAutofillEnabled = false;
+            options.IsPasswordAutosaveEnabled = false;
+#if !DEBUG
+            options.AreDevToolsEnabled = false;
+#endif
+            core.AddWebResourceRequestedFilter(Origin + "*", CoreWebView2WebResourceContext.All);
+            core.WebResourceRequested += ServeResource;
+            core.WebMessageReceived += OnMessage;
+            core.ContextMenuRequested += FilterContextMenu;
+            core.PermissionRequested += (s, e) => e.State = CoreWebView2PermissionState.Deny;
+
+            // Halaman aplikasi tidak boleh berpindah; link web dibuka di browser biasa.
+            core.NavigationStarting += (s, e) =>
             {
-                var body = new
-                {
-                    model = model,
-                    prompt = prompt,
-                    stream = false
-                };
-
-                string json = JsonConvert.SerializeObject(body);
-                StringContent content = new StringContent(json,Encoding.UTF8, "application/json");
-                HttpResponseMessage response = await client.PostAsync
-                    ("http://localhost:11434/api/generate", content);
-                string result = await response.Content.ReadAsStringAsync();
-                JObject obj = JObject.Parse(result);
-                return obj["response"]?.ToString() ?? "";
-            }
-        }
-        private async Task StartServer()
-        {
-            listener = new HttpListener();
-            listener.Prefixes.Add("http://localhost:8080/");
-            listener.Start();
-            while (listener.IsListening)
+                if (e.Uri.StartsWith(Origin, StringComparison.OrdinalIgnoreCase))
+                    return;
+                e.Cancel = true;
+                if (e.IsUserInitiated)
+                    AppController.OpenWebLink(e.Uri);
+            };
+            core.NewWindowRequested += (s, e) =>
             {
-                var context = await listener.GetContextAsync();
-                string requestPath = context.Request.Url.AbsolutePath;
-                // CHAT ENDPOINT
-                if (requestPath == "/chat")
-                {
-                    // nanti proses chat di sini
-                    string responseText = "Chat endpoint active";
-                    byte[] chatBuffer = Encoding.UTF8.GetBytes(responseText);
-                    await context.Response.OutputStream
-                        .WriteAsync(chatBuffer,0,chatBuffer.Length);
-                    context.Response.Close();
-                    continue;
-                }
-
-                // FILE STATIC
-                if (requestPath == "/")  requestPath = "/main.html";
-                string filePath =
-                    Path.Combine(Application.StartupPath,"runtimes/www",
-                    requestPath.TrimStart('/')
-                    );
-
-                if (!File.Exists(filePath))
-                {
-                    context.Response.StatusCode = 404;
-                    context.Response.Close();
-                    continue;
-                }
-
-                string extension =
-                    Path.GetExtension(filePath).ToLower();
-
-                switch (extension)
-                {
-                    case ".html":
-                        context.Response.ContentType = "text/html";
-                        break;
-
-                    case ".css":
-                        context.Response.ContentType = "text/css";
-                        break;
-
-                    case ".js":
-                        context.Response.ContentType ="application/javascript";
-                        break;
-
-                    case ".png":
-                        context.Response.ContentType ="image/png";
-                        break;
-
-                    case ".jpg":
-                    case ".jpeg":
-                        context.Response.ContentType = "image/jpeg";
-                        break;
-
-                    default:
-                        context.Response.ContentType ="application/octet-stream";
-                        break;
-                }
-
-                byte[] buffer =File.ReadAllBytes(filePath);
-                context.Response.ContentLength64 = buffer.Length;
-
-                await context.Response.OutputStream
-                    .WriteAsync(
-                        buffer,0,
-                        buffer.Length,
-                        CancellationToken.None
-                    );
-                context.Response.Close();
-            }
+                e.Handled = true;
+                if (e.IsUserInitiated)
+                    AppController.OpenWebLink(e.Uri);
+            };
+            core.ProcessFailed += (s, e) =>
+            {
+                if (e.ProcessFailedKind == CoreWebView2ProcessFailedKind.RenderProcessExited)
+                    BeginInvoke(new Action(() => core.Reload()));
+            };
         }
 
-        private async void CoreWebView2_WebMessageReceived(object sender,CoreWebView2WebMessageReceivedEventArgs e)
+        private static readonly System.Text.RegularExpressions.Regex CachedImageName =
+            new System.Text.RegularExpressions.Regex(@"^[0-9a-f]{16}\.(jpg|png|gif|webp)$");
+
+        /// <summary>Hanya nama yang dibuat ImageFinder yang dilayani, jadi tidak ada path traversal.</summary>
+        private static byte[] ReadCachedImage(string name)
         {
-            string raw = e.TryGetWebMessageAsString();
-            if (raw.Contains("openurl"))
-            {
-                dynamic data = JsonConvert.DeserializeObject(raw);
-                string url =  data.url;
-                Process.Start(new ProcessStartInfo(url)
-                    {
-                        UseShellExecute = true
-                    });
-                return;
-            }
+            if (!CachedImageName.IsMatch(name))
+                return null;
             try
             {
-                SearchRequest req = JsonConvert.DeserializeObject<SearchRequest>(raw);
-                if (req.action == "search")
-                {
-                    // =======================
-                    // GOOGLE SEARCH PLATFORM
-                    // =======================  
-                    if (string.IsNullOrWhiteSpace(googleApiKey) ||string.IsNullOrWhiteSpace(googleCX))
-                    {
-                        MessageBox.Show("Google API Key or CX not set." );
-                        return;
-                    }
-                    await webView21.CoreWebView2.ExecuteScriptAsync("updateLastAIMessage('🔍 Searching Google...');");
-                    string googleJson = await GoogleSearch(req.query);
-                    await webView21.CoreWebView2.ExecuteScriptAsync("updateLastAIMessage('📚 References found...');");
-                    JObject root =  JObject.Parse(googleJson );
-                    StringBuilder sb =new StringBuilder();
-                    foreach (var item in root["items"].Take(5))
-                    {
-                        sb.AppendLine(item["title"].ToString());
-                        sb.AppendLine(item["snippet"].ToString());
-                        sb.AppendLine(item["link"].ToString());
-                        sb.AppendLine();
-                    }
-                    string prompt = BuildPrompt(req.query, sb.ToString());
-                    await Task.Delay(500);
-                    await webView21.CoreWebView2.ExecuteScriptAsync("updateLastAIMessage('🧠 Generating answer...');");
-                    string answer =await AskOllama( req.model,prompt);
-                    string safeAnswer = JsonConvert.SerializeObject(answer);
-                    await webView21.CoreWebView2.ExecuteScriptAsync($"receiveSearchResult({safeAnswer});");
-                }
+                string file = Path.Combine(AppPaths.ImagesDir, name);
+                return File.Exists(file) ? File.ReadAllBytes(file) : null;
             }
-            catch{}
-            string action = e.TryGetWebMessageAsString();
-            if (action == "newchat")
+            catch (IOException)
             {
-                DialogResult result =
-                    MessageBox.Show(
-                        "Clear chat data?",
-                        "Open Chatter",
-                        MessageBoxButtons.YesNo,
-                        MessageBoxIcon.Question
-                    );
-
-                if (result == DialogResult.Yes)
-                {
-                    await webView21.CoreWebView2.ExecuteScriptAsync("clearChat();");
-                }
+                return null;
             }
         }
 
-        private async void Form1_Load(object sender,EventArgs e)
+        private void ServeResource(object sender, CoreWebView2WebResourceRequestedEventArgs e)
         {
-            LoadSettings();
-            string dataFolder =Path.Combine(Application.StartupPath,"htdata");
-            var env = await CoreWebView2Environment.CreateAsync(null,dataFolder);
-            await webView21.EnsureCoreWebView2Async(env);
-            webView21.CoreWebView2.WebMessageReceived += CoreWebView2_WebMessageReceived;
-            webView21.CoreWebView2.NavigationStarting += CoreWebView2_NavigationStarting;
-            webView21.CoreWebView2.Settings.AreDefaultContextMenusEnabled = false;
-            webView21.CoreWebView2.Settings.AreBrowserAcceleratorKeysEnabled = false;
-            webView21.CoreWebView2.Settings.IsZoomControlEnabled = false;
-            /*-- ubah ke true jika ingin masuk ke Developer Mode -- */
-            //webView21.CoreWebView2.Settings.AreDevToolsEnabled = false;
+            string path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
+            byte[] bytes = path.StartsWith("img/", StringComparison.Ordinal) ? ReadCachedImage(path.Substring(4))
+                                                                            : EmbeddedLibraries.Read("web/" + path);
+            var environment = web.CoreWebView2.Environment;
+            if (bytes == null)
+            {
+                e.Response = environment.CreateWebResourceResponse(null, 404, "Not Found", "");
+                return;
+            }
 
-            _ = Task.Run(StartServer);
-            await Task.Delay(500);
-            webView21.Source = new Uri("http://localhost:8080");
-            /* -- buat jaga2 kalau ada error dari parse js lagi -- */
-            //webView21.CoreWebView2.OpenDevToolsWindow();
+            string type;
+            switch (Path.GetExtension(path).ToLowerInvariant())
+            {
+                case ".html": type = "text/html; charset=utf-8"; break;
+                case ".css": type = "text/css; charset=utf-8"; break;
+                case ".js": type = "application/javascript; charset=utf-8"; break;
+                case ".jpg":
+                case ".jpeg": type = "image/jpeg"; break;
+                case ".png": type = "image/png"; break;
+                case ".gif": type = "image/gif"; break;
+                case ".webp": type = "image/webp"; break;
+                default: type = "application/octet-stream"; break;
+            }
+            e.Response = environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK",
+                "Content-Type: " + type + "\r\nX-Content-Type-Options: nosniff\r\nCache-Control: no-store" +
+                "\r\nContent-Security-Policy: " + ContentSecurityPolicy);
         }
-        private void CoreWebView2_NavigationStarting( object sender,CoreWebView2NavigationStartingEventArgs e)
+
+        private async void OnMessage(object sender, CoreWebView2WebMessageReceivedEventArgs e)
         {
-            string url = e.Uri;
-            if (url.StartsWith("http://localhost:8080"))
+            if (!e.Source.StartsWith(Origin, StringComparison.OrdinalIgnoreCase) || controller == null)
                 return;
 
-            if (
-                url.StartsWith("http://") ||
-                url.StartsWith("https://")
-            )
+            int id = 0;
+            try
             {
-                e.Cancel = true;
-                Process.Start(
-                    new ProcessStartInfo(url)
+                var request = JObject.Parse(e.WebMessageAsJson);
+                id = (int)request["id"];
+                string command = (string)request["command"];
+
+                if (command == "ready")
+                {
+                    Post(new { type = "reply", id, ok = true });
+                    // Engine hanya dinyalakan sekali; reload halaman tidak memulai ulang model.
+                    if (!pageReady)
                     {
-                        UseShellExecute = true
+                        pageReady = true;
+                        try
+                        {
+                            await controller.ReloadAsync();
+                        }
+                        catch (Exception ex)
+                        {
+                            // Balasan sudah terkirim, jadi kegagalan dikirim sebagai event.
+                            Trace.WriteLine(ex);
+                            Emit("error", ex.Message);
+                        }
                     }
-                );
+                    return;
+                }
+                var data = await controller.HandleAsync(command, request["args"] as JObject ?? new JObject());
+                Post(new { type = "reply", id, ok = true, data });
+            }
+            catch (OperationCanceledException)
+            {
+                Post(new { type = "reply", id, ok = false, cancelled = true, error = L.T("err.cancelled") });
+            }
+            catch (Exception ex)
+            {
+                // Batas jembatan: setiap kegagalan dikembalikan ke halaman sebagai pesan.
+                Trace.WriteLine(ex);
+                Post(new { type = "reply", id, ok = false, error = ex.Message });
             }
         }
-        protected override void OnFormClosing(FormClosingEventArgs e)   
+
+        private void Emit(string name, object data)
         {
-            listener?.Stop();
-            listener?.Close();
-            base.OnFormClosing(e);
+            Post(new { type = "event", name, data });
         }
 
-        private void exitToolStripMenuItem_Click(object sender, EventArgs e)
+        private void Post(object message)
         {
-            Application.Exit();
+            if (IsDisposed || Disposing || web.IsDisposed || web.CoreWebView2 == null)
+                return;
+            web.CoreWebView2.PostWebMessageAsJson(JsonConvert.SerializeObject(message, Json));
         }
 
-        private void reloadToolStripMenuItem_Click(object sender, EventArgs e)
+        /// <summary>Klik kanan hanya untuk edit teks: potong, salin, tempel, pilih semua.</summary>
+        private static void FilterContextMenu(object sender, CoreWebView2ContextMenuRequestedEventArgs e)
         {
-            webView21.Reload();
-        }
-
-        private void aboutToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            Form2_About frmAbout = new Form2_About();
-            frmAbout.ShowDialog();
-        }
-
-        private void settingsToolStripMenuItem_Click(object sender, EventArgs e)
-        {
-            settings set = new settings();
-            if (set.ShowDialog() == DialogResult.OK)
+            string[] allowed = { "undo", "redo", "cut", "copy", "paste", "selectAll" };
+            if (!e.ContextMenuTarget.IsEditable && !e.ContextMenuTarget.HasSelection)
             {
-                LoadSettings();
+                e.Handled = true;
+                return;
+            }
+            for (int i = e.MenuItems.Count - 1; i >= 0; i--)
+                if (!allowed.Contains(e.MenuItems[i].Name))
+                    e.MenuItems.RemoveAt(i);
+        }
+
+        protected override void OnFormClosing(FormClosingEventArgs e)
+        {
+            if (e.CloseReason == CloseReason.UserClosing && controller != null && controller.IsDownloading &&
+                MessageBox.Show(this, L.T("dialog.closeDownloading"), Text, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question, MessageBoxDefaultButton.Button2, ReadingOrder) != DialogResult.Yes)
+            {
+                e.Cancel = true;
+                return;
+            }
+            base.OnFormClosing(e);
+            if (!e.Cancel)
+            {
+                controller?.Dispose();
+                controller = null;
             }
         }
     }

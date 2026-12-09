@@ -1,0 +1,56 @@
+﻿<?xml version="1.0" encoding="utf-8"?>
+<Project ToolsVersion="4.0" DefaultTargets="Build" xmlns="http://schemas.microsoft.com/developer/msbuild/2003">
+  <PropertyGroup>
+    <Configuration Condition=" '$(Configuration)' == '' ">Release</Configuration>
+    <Platform Condition=" '$(Platform)' == '' ">AnyCPU</Platform>
+    <ProjectGuid>{B8F4C2A1-6E37-4D59-9B0A-2C71E5A8D346}</ProjectGuid>
+    <OutputType>WinExe</OutputType>
+    <RootNamespace>OpenChatter.Setup</RootNamespace>
+    <AssemblyName>OpenChatter-Setup</AssemblyName>
+    <TargetFrameworkVersion>v4.7.2</TargetFrameworkVersion>
+    <FileAlignment>512</FileAlignment>
+    <ApplicationManifest>app.manifest</ApplicationManifest>
+    <ApplicationIcon>app.ico</ApplicationIcon>
+    <TargetFrameworkProfile />
+    <OutputPath>Output\</OutputPath>
+    <IntermediateOutputPath>obj\</IntermediateOutputPath>
+    <DebugType>None</DebugType>
+    <Optimize>True</Optimize>
+    <PlatformTarget>AnyCPU</PlatformTarget>
+    <!-- Tanpa ini installer berjalan 32-bit: aplikasi masuk Program Files (x86). -->
+    <Prefer32Bit>false</Prefer32Bit>
+    <DefineConstants>TRACE</DefineConstants>
+  </PropertyGroup>
+  <!-- build-installer.ps1 membangun uninstaller kecil (tanpa payload) lalu menanamnya ke installer -->
+  <PropertyGroup Condition="'$(UninstallerOnly)' == 'true'">
+    <AssemblyName>Uninstall</AssemblyName>
+    <OutputPath>obj\uninstaller\out\</OutputPath>
+    <IntermediateOutputPath>obj\uninstaller\</IntermediateOutputPath>
+  </PropertyGroup>
+  <ItemGroup>
+    <Reference Include="System" />
+    <Reference Include="System.Core" />
+    <Reference Include="System.Drawing" />
+    <Reference Include="System.IO.Compression" />
+    <Reference Include="System.IO.Compression.FileSystem" />
+    <Reference Include="System.Windows.Forms" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="Setup.cs" />
+    <Compile Include="PayloadReader.cs" />
+  </ItemGroup>
+  <ItemGroup>
+    <!-- payload.llarchive dibuat oleh build-installer.ps1 (dikompres dengan LLArchiver) dari bin\Release -->
+    <EmbeddedResource Include="obj\uninstaller\out\Uninstall.exe" Condition="'$(UninstallerOnly)' != 'true'">
+      <LogicalName>uninstaller.exe</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="payload.llarchive" Condition="'$(UninstallerOnly)' != 'true'">
+      <LogicalName>payload.llarchive</LogicalName>
+    </EmbeddedResource>
+    <!-- gambar splash (PNG) yang tampil 1 detik sebelum wizard -->
+    <EmbeddedResource Include="splash.png">
+      <LogicalName>splash.png</LogicalName>
+    </EmbeddedResource>
+  </ItemGroup>
+  <Import Project="$(MSBuildToolsPath)\Microsoft.CSharp.targets" />
+</Project>
