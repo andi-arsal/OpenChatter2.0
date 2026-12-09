@@ -630,7 +630,9 @@ function renderModels() {
   const rows = items.map((model) => {
     const card = create("div", "card");
     const info = create("div", "info");
-    info.append(create("strong", "", model.name),
+    const title = create("strong", "", model.name);
+    if (model.customized) title.append(create("span", "badge", t("profile.badge")));
+    info.append(title,
       create("small", "", gigabytes(model.size) + (model.vision ? " • vision" : "") + " • " + model.path));
     const use = button("button primary", t(model.path === loaded ? "models.inUse" : "models.use"), () => useModel(model.path));
     use.disabled = model.path === loaded;
@@ -640,11 +642,78 @@ function renderModels() {
       const models = await run(() => call("model.delete", { path: model.path }), $("modelsError"));
       if (models) events.models(models);
     });
-    card.append(info, use, remove);
+    const customize = button("button", t("profile.customize"), () => openProfile(model.path));
+    card.append(info, use, customize, remove);
     return card;
   });
   $("localList").replaceChildren(...(rows.length ? rows : [create("p", "muted", t("models.noneInFolder"))]));
   renderComposer();
+}
+
+/* ================= profil model ================= */
+
+function optionList(select, entries, current) {
+  select.replaceChildren(...entries.map(([value, label]) => {
+    const option = create("option", "", label);
+    option.value = value;
+    return option;
+  }));
+  select.value = String(current);
+}
+
+async function openProfile(path) {
+  const p = await run(() => call("profile.get", { path }), $("modelsError"));
+  if (!p) return;
+  state.profilePath = path;
+  $("profileTitle").textContent = t("profile.title") + ": " + p.name;
+  $("pfSystem").value = p.systemPrompt;
+  $("pfSystem").placeholder = t("profile.systemPromptPh");
+  $("pfTemperature").value = p.temperature;
+  $("pfTopP").value = p.topP;
+  $("pfTopK").value = p.topK;
+  $("pfRepeat").value = p.repeatPenalty;
+  $("pfMaxTokens").value = p.maxTokens;
+  const follow = t("profile.useGlobal");
+  optionList($("pfContext"), [[0, follow + " (" + p.globalContext + ")"], ...p.contextSizes.map((n) => [n, String(n)])], p.contextSize);
+  optionList($("pfThreads"), [[0, follow + " (" + p.globalThreads + ")"],
+    ...Array.from({ length: p.maxThreads }, (_, i) => [i + 1, String(i + 1)])], p.threads);
+  optionList($("pfGpu"), [[0, follow + " (" + (p.globalGpu ? "GPU" : "CPU") + ")"], [1, t("profile.gpuOn")], [2, t("profile.gpuOff")]], p.gpu);
+  $("pfLora").value = p.loraPath;
+  $("pfLoraScale").value = p.loraScale;
+  $("profileError").hidden = true;
+  $("profileDialog").showModal();
+}
+
+async function saveProfile(event) {
+  event.preventDefault();
+  const num = (id) => Number($(id).value) || 0;
+  const save = $("pfSave");
+  save.disabled = true;
+  const result = await run(() => call("profile.save", {
+    path: state.profilePath,
+    systemPrompt: $("pfSystem").value,
+    temperature: $("pfTemperature").value === "" ? 0.7 : Number($("pfTemperature").value),
+    topP: num("pfTopP"),
+    topK: Math.round(num("pfTopK")),
+    repeatPenalty: num("pfRepeat"),
+    maxTokens: Math.round(num("pfMaxTokens")),
+    contextSize: Number($("pfContext").value),
+    threads: Number($("pfThreads").value),
+    gpu: Number($("pfGpu").value),
+    loraPath: $("pfLora").value,
+    loraScale: $("pfLoraScale").value === "" ? 1 : Number($("pfLoraScale").value),
+  }), $("profileError"));
+  save.disabled = false;
+  if (!result) return;
+  $("profileDialog").close();
+  toast(t("profile.saved"));
+}
+
+async function resetProfile() {
+  const result = await run(() => call("profile.reset", { path: state.profilePath }), $("profileError"));
+  if (!result) return;
+  $("profileDialog").close();
+  toast(t("profile.resetDone"));
 }
 
 async function useModel(path) {
@@ -1158,6 +1227,13 @@ function wire() {
     const path = await run(() => call("dialog.serverPath"), $("settingsError"));
     if (path) $("setServerPath").value = path;
   });
+  $("profileForm").addEventListener("submit", saveProfile);
+  $("pfReset").addEventListener("click", resetProfile);
+  $("pfPickLora").addEventListener("click", async () => {
+    const path = await run(() => call("dialog.loraFile"), $("profileError"));
+    if (path) $("pfLora").value = path;
+  });
+  $("pfClearLora").addEventListener("click", () => ($("pfLora").value = ""));
   $("clearServerPath").addEventListener("click", () => ($("setServerPath").value = ""));
 
   $("imageViewer").addEventListener("click", () => ($("imageViewer").hidden = true));

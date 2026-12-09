@@ -7,6 +7,13 @@ A local AI chat app for Windows. It runs language models on your own computer wi
 ## Features
 
 - **Local models.** Download GGUF models from Hugging Face inside the app (a recommended list is built in), or point it at your own models folder. GPU acceleration through Vulkan, or CPU only.
+- **Model profiles.** Customize each model without touching its file. Click **Customize** next to a model in the Model Manager (tab *Local models*):
+  - a system prompt (persona) added to the built-in one,
+  - answer style: temperature, top P, top K, repeat penalty and maximum answer length,
+  - engine overrides per model: context size, CPU threads, GPU or CPU,
+  - an optional [LoRA](https://github.com/ggml-org/llama.cpp/tree/master/tools/export-lora) adapter (`.gguf`) with an adjustable strength.
+
+  Style and persona changes apply immediately. Changing context, threads, GPU or LoRA reloads the model. **Restore defaults** removes the profile. Profiles are stored in `settings.json`, keyed by model file. The LoRA adapter must be made for the same base model.
 - **Image understanding.** Attach a picture and ask about it, with any model that supports vision.
 - **Web search without an API key.** Automatic, always, or off. It answers with numbered sources, and shows pictures from the source pages. Search uses [Parallel](https://parallel.ai) with Wikipedia as a fallback.
 - **Agent mode.** Tick **Agent** under the message box and give a task. The model works step by step with these tools:
@@ -15,7 +22,7 @@ A local AI chat app for Windows. It runs language models on your own computer wi
 
   Right-click the Agent toggle to open the workspace folder (`%LocalAppData%\OpenChatter2.0\agent-workspace`).
 - **Offline voice output** (Supertonic 3) and **voice input** (OpenAI Whisper), both running on your computer.
-- **17 interface languages.**
+- **17 interface languages.** The Model profiles screen is translated into Indonesian and English so far; the other languages show Indonesian text there.
 - Chat history, rename and delete, Markdown rendering with code highlighting.
 
 ## Install

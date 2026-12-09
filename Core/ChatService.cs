@@ -419,7 +419,7 @@ namespace OpenChatter2._0.Core
                 Message("user", context.ToString())
             };
             var result = new StringBuilder();
-            await engine.StreamChatAsync(messages, 48, false, s => result.Append(s), null, ct);
+            await engine.StreamChatAsync(messages, 48, false, s => result.Append(s), null, ct, false);
             string query = StripThinkBlock(result.ToString()).Split('\n')[0].Trim().Trim('"');
             return IsUsableQuery(query) ? query : fallback;
         }
@@ -430,9 +430,13 @@ namespace OpenChatter2._0.Core
                    query.IndexOf("search keywords", StringComparison.OrdinalIgnoreCase) < 0;
         }
 
-        private static int MaxTokens(AppSettings config)
+        private int MaxTokens(AppSettings config)
         {
-            return Math.Min(config.EnableThinking ? 4096 : 2048, Math.Max(512, config.ContextSize / 2));
+            int limit = Math.Max(512, ContextSize() / 2);
+            int custom = engine.Profile.MaxTokens;
+            if (custom > 0)
+                return Math.Max(64, Math.Min(custom, limit));
+            return Math.Min(config.EnableThinking ? 4096 : 2048, limit);
         }
 
         /// <summary>Total karakter cuplikan hasil pencarian yang masih muat di konteks model.</summary>
@@ -453,6 +457,9 @@ namespace OpenChatter2._0.Core
                             "If that language is unclear (for example, only an image was sent), reply in " +
                             L.Current.EnglishName + ". Today is " +
                             DateTime.Now.ToString("dddd, d MMMM yyyy", CultureInfo.InvariantCulture) + ".";
+            string custom = engine.Profile.SystemPrompt;
+            if (!string.IsNullOrWhiteSpace(custom))
+                system += "\n\n" + custom.Trim();
             if (extraSystem != null)
                 system += "\n\n" + extraSystem;
 

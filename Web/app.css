@@ -231,6 +231,7 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 #confirmText { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 50vh; overflow-y: auto; user-select: text; }
 
 .field { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.field textarea { width: 100%; resize: vertical; min-height: 70px; color: var(--text); font-size: 14px; }
 .field input, .field select { color: var(--text); font-size: 14px; width: 100%; }
 .check { display: flex; align-items: center; gap: 9px; font-size: 14px; }
 .check input { width: 16px; height: 16px; accent-color: var(--accent); }
@@ -291,3 +292,7 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 .gallery { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; }
 .gallery a { display: block; border-radius: 10px; overflow: hidden; border: 1px solid var(--border, rgba(128,128,128,.3)); }
 .gallery img { display: block; height: 120px; width: auto; max-width: 220px; object-fit: cover; }
+
+.badge { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 400; background: var(--accent); color: #000; vertical-align: middle; }
+#profileForm .actions { flex-wrap: wrap; }
+#pfReset { margin-inline-end: auto; }

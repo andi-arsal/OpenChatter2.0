@@ -45,6 +45,7 @@ namespace OpenChatter2._0.Host
         // Path hanya boleh berasal dari dialog Windows, bukan dari teks yang dikirim halaman.
         private string pickedModelsFolder;
         private string pickedServerPath;
+        private string pickedLoraFile;
 
         private string statusState = "offline";
         // Disimpan sebagai fungsi agar teksnya ikut berubah saat bahasa diganti.
@@ -146,6 +147,14 @@ namespace OpenChatter2._0.Host
                 case "settings.save":
                     await SaveSettingsAsync(args);
                     return SettingsView();
+                case "profile.get": return ProfileView(FindModel((string)args["path"]));
+                case "profile.save":
+                    await SaveProfileAsync(args);
+                    return ProfileView(FindModel((string)args["path"]));
+                case "profile.reset":
+                    await ResetProfileAsync(FindModel((string)args["path"]));
+                    return ProfileView(FindModel((string)args["path"]));
+                case "dialog.loraFile": return PickLoraFile();
                 case "dialog.modelsFolder": return PickModelsFolder();
                 case "dialog.serverPath": return PickServerPath();
                 case "open.chatsFolder":
@@ -253,7 +262,8 @@ namespace OpenChatter2._0.Host
                 ramFree = known ? memory.AvailPhys / 1073741824.0 : 0,
                 items = ScanModels().Select(m => new
                 {
-                    path = m.Path, name = m.Name, vision = m.MmProjPath != null, size = m.Size
+                    path = m.Path, name = m.Name, vision = m.MmProjPath != null, size = m.Size,
+                    customized = !settings.ProfileFor(m.Path).IsDefault
                 })
             };
         }
@@ -280,7 +290,8 @@ namespace OpenChatter2._0.Host
                 await engine.StartAsync(model, settings, loading.Token);
                 settings.LastModel = model.Path;
                 settings.Save();
-                string suffix = (engine.HasVision ? " • vision" : "") + (settings.UseGpu ? " • GPU" : " • CPU");
+                string suffix = (engine.HasVision ? " • vision" : "") + (engine.UsesGpu ? " • GPU" : " • CPU")
+                    + (engine.Profile.IsDefault ? "" : " • " + L.T("profile.badge"));
                 SetStatus("ready", () => L.T("status.ready") + suffix);
             }
             catch (OperationCanceledException)
@@ -310,6 +321,8 @@ namespace OpenChatter2._0.Host
             }
             // Hanya file yang dipilih; mmproj dan file lain di folder dibiarkan.
             File.Delete(model.Path);
+            settings.SetProfile(model.Path, new ModelProfile());
+            settings.Save();
         }
 
         private async Task DownloadAsync(string repo, string file, string mmproj)
@@ -834,6 +847,119 @@ namespace OpenChatter2._0.Host
         {
             using (var dialog = new FolderBrowserDialog { SelectedPath = settings.EffectiveModelsFolder })
                 return dialog.ShowDialog(owner) == DialogResult.OK ? pickedModelsFolder = dialog.SelectedPath : null;
+        }
+
+        // ------------------------------------------------------------------ profil model
+
+        private static readonly int[] GpuChoices = { 0, 1, 2 };
+
+        private object ProfileView(LocalModel model)
+        {
+            var p = settings.ProfileFor(model.Path);
+            return new
+            {
+                path = model.Path,
+                name = model.Name,
+                systemPrompt = p.SystemPrompt ?? "",
+                temperature = p.Temperature,
+                topP = p.TopP,
+                topK = p.TopK,
+                repeatPenalty = p.RepeatPenalty,
+                maxTokens = p.MaxTokens,
+                contextSize = p.ContextSize,
+                threads = p.Threads,
+                gpu = p.Gpu,
+                loraPath = p.LoraPath ?? "",
+                loraScale = p.LoraScale,
+                contextSizes = ContextSizes,
+                maxThreads = Environment.ProcessorCount,
+                globalContext = settings.ContextSize,
+                globalThreads = settings.Threads,
+                globalGpu = settings.UseGpu,
+                customized = !p.IsDefault
+            };
+        }
+
+        private async Task SaveProfileAsync(JObject args)
+        {
+            if (generation != null || loading != null)
+                throw new InvalidOperationException(L.T("err.waitBeforeSave"));
+            var model = FindModel((string)args["path"]);
+
+            string lora = ((string)args["loraPath"] ?? "").Trim();
+            var old = settings.ProfileFor(model.Path);
+            if (lora != "" && !string.Equals(lora, old.LoraPath, StringComparison.OrdinalIgnoreCase) &&
+                !string.Equals(lora, pickedLoraFile, StringComparison.OrdinalIgnoreCase))
+                throw new ArgumentException(L.T("err.pickLora"));
+            if (lora != "" && (!File.Exists(lora) || lora.IndexOf('"') >= 0 ||
+                               !lora.EndsWith(".gguf", StringComparison.OrdinalIgnoreCase)))
+                throw new ArgumentException(L.T("profile.loraMissing", lora));
+
+            int context = (int)args["contextSize"];
+            int threads = (int)args["threads"];
+            int gpu = (int)args["gpu"];
+            var profile = new ModelProfile
+            {
+                SystemPrompt = Clip(((string)args["systemPrompt"] ?? "").Trim(), 4000),
+                Temperature = Clamp((double)args["temperature"], 0, 2, ModelProfile.DefaultTemperature),
+                TopP = Clamp((double)args["topP"], 0, 1, 0),
+                TopK = (int)Clamp((int)args["topK"], 0, 200, 0),
+                RepeatPenalty = Clamp((double)args["repeatPenalty"], 0, 2, 0),
+                MaxTokens = (int)Clamp((int)args["maxTokens"], 0, 32768, 0),
+                ContextSize = ContextSizes.Contains(context) ? context : 0,
+                Threads = threads >= 1 && threads <= Environment.ProcessorCount ? threads : 0,
+                Gpu = GpuChoices.Contains(gpu) ? gpu : 0,
+                LoraPath = lora,
+                LoraScale = Clamp((double)args["loraScale"], 0, 2, 1.0)
+            };
+
+            string before = old.LaunchSignature(settings);
+            settings.SetProfile(model.Path, profile);
+            settings.Save();
+
+            bool isCurrent = engine.Model != null && string.Equals(engine.Model.Path, model.Path, StringComparison.OrdinalIgnoreCase);
+            if (isCurrent && engine.IsReady && before != profile.LaunchSignature(settings))
+                await LoadModelAsync(model);
+            else if (isCurrent && engine.IsReady)
+            {
+                engine.ApplyProfile(profile); // sampling & system prompt berlaku tanpa memuat ulang
+                SetStatus("ready", () => L.T("status.ready") + (engine.HasVision ? " • vision" : "") +
+                    (engine.UsesGpu ? " • GPU" : " • CPU") + (profile.IsDefault ? "" : " • " + L.T("profile.badge")));
+            }
+            emit("models", ModelList());
+        }
+
+        private async Task ResetProfileAsync(LocalModel model)
+        {
+            if (generation != null || loading != null)
+                throw new InvalidOperationException(L.T("err.waitBeforeSave"));
+            var old = settings.ProfileFor(model.Path);
+            var fresh = new ModelProfile();
+            string before = old.LaunchSignature(settings);
+            settings.SetProfile(model.Path, fresh);
+            settings.Save();
+            bool isCurrent = engine.Model != null && string.Equals(engine.Model.Path, model.Path, StringComparison.OrdinalIgnoreCase);
+            if (isCurrent && engine.IsReady && before != fresh.LaunchSignature(settings))
+                await LoadModelAsync(model);
+            else if (isCurrent && engine.IsReady)
+                engine.ApplyProfile(fresh);
+            emit("models", ModelList());
+        }
+
+        private static double Clamp(double value, double min, double max, double fallback)
+        {
+            return double.IsNaN(value) || double.IsInfinity(value) ? fallback : Math.Max(min, Math.Min(max, value));
+        }
+
+        private static string Clip(string text, int max)
+        {
+            return text.Length > max ? text.Substring(0, max) : text;
+        }
+
+        private string PickLoraFile()
+        {
+            using (var dialog = new OpenFileDialog { Filter = "LoRA (*.gguf)|*.gguf" })
+                return dialog.ShowDialog(owner) == DialogResult.OK ? pickedLoraFile = dialog.FileName : null;
         }
 
         private string PickServerPath()

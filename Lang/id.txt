@@ -222,3 +222,28 @@ agent.thinking = Agent menentukan langkah berikutnya ({0})...
 agent.running = Menjalankan tool: {0}
 agent.badCall = panggilan tool tidak valid
 agent.limit = batas tool tercapai ({0})
+profile.badge = Kustom
+profile.customize = Sesuaikan
+profile.title = Sesuaikan model
+profile.intro = Pengaturan ini hanya berlaku untuk model ini. File modelnya tidak diubah.
+profile.systemPrompt = Instruksi sistem (persona)
+profile.systemPromptPh = Contoh: Kamu asisten hukum yang formal dan ringkas.
+profile.sampling = Gaya jawaban
+profile.temperature = Temperature (kreativitas)
+profile.topP = Top P (0 = bawaan)
+profile.topK = Top K (0 = bawaan)
+profile.repeat = Penalti pengulangan (0 = mati)
+profile.maxTokens = Panjang jawaban maks. (0 = otomatis)
+profile.engine = Mesin (model dimuat ulang jika diubah)
+profile.useGlobal = Ikuti pengaturan umum
+profile.gpuOn = GPU
+profile.gpuOff = CPU
+profile.lora = Adapter LoRA (.gguf)
+profile.loraNone = Tidak ada
+profile.loraScale = Kekuatan LoRA
+profile.loraHint = Adapter harus dibuat untuk model dasar yang sama.
+profile.reset = Kembalikan ke bawaan
+profile.saved = Profil model disimpan.
+profile.resetDone = Profil model dikembalikan ke bawaan.
+profile.loraMissing = File LoRA tidak ditemukan atau bukan .gguf: {0}
+err.pickLora = Pilih file LoRA lewat tombol Pilih.

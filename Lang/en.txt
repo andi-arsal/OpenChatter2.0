@@ -222,3 +222,28 @@ agent.thinking = Agent is deciding the next step ({0})...
 agent.running = Running tool: {0}
 agent.badCall = invalid tool call
 agent.limit = tool limit reached ({0})
+profile.badge = Custom
+profile.customize = Customize
+profile.title = Customize model
+profile.intro = These settings apply to this model only. The model file is not changed.
+profile.systemPrompt = System instructions (persona)
+profile.systemPromptPh = Example: You are a formal, concise legal assistant.
+profile.sampling = Answer style
+profile.temperature = Temperature (creativity)
+profile.topP = Top P (0 = default)
+profile.topK = Top K (0 = default)
+profile.repeat = Repeat penalty (0 = off)
+profile.maxTokens = Max answer length (0 = auto)
+profile.engine = Engine (the model reloads if changed)
+profile.useGlobal = Follow general settings
+profile.gpuOn = GPU
+profile.gpuOff = CPU
+profile.lora = LoRA adapter (.gguf)
+profile.loraNone = None
+profile.loraScale = LoRA strength
+profile.loraHint = The adapter must be made for the same base model.
+profile.reset = Restore defaults
+profile.saved = Model profile saved.
+profile.resetDone = Model profile restored to defaults.
+profile.loraMissing = LoRA file not found or not a .gguf: {0}
+err.pickLora = Choose the LoRA file with the Browse button.

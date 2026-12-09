@@ -1,5 +1,7 @@
 using System;
+using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Windows.Forms;
 using Newtonsoft.Json;
 
@@ -22,6 +24,55 @@ namespace OpenChatter2._0.Core
 
         /// <summary>Lokasi settings.json versi lama (di samping exe).</summary>
         public static string LegacySettingsFile { get { return Path.Combine(Application.StartupPath, "settings.json"); } }
+    }
+
+    /// <summary>
+    /// Penyesuaian per model. Nilai 0 / kosong berarti "ikuti pengaturan umum" atau bawaan server.
+    /// </summary>
+    public class ModelProfile
+    {
+        public const double DefaultTemperature = 0.7;
+
+        public string SystemPrompt { get; set; } = "";
+        public double Temperature { get; set; } = DefaultTemperature;
+        /// <summary>0 = bawaan server.</summary>
+        public double TopP { get; set; }
+        /// <summary>0 = bawaan server.</summary>
+        public int TopK { get; set; }
+        /// <summary>0 = bawaan server (tanpa penalti).</summary>
+        public double RepeatPenalty { get; set; }
+        /// <summary>0 = otomatis.</summary>
+        public int MaxTokens { get; set; }
+        /// <summary>0 = ikuti pengaturan umum.</summary>
+        public int ContextSize { get; set; }
+        /// <summary>0 = ikuti pengaturan umum.</summary>
+        public int Threads { get; set; }
+        /// <summary>0 = ikuti pengaturan umum, 1 = GPU, 2 = CPU.</summary>
+        public int Gpu { get; set; }
+        public string LoraPath { get; set; } = "";
+        public double LoraScale { get; set; } = 1.0;
+
+        [JsonIgnore]
+        public bool IsDefault
+        {
+            get
+            {
+                return string.IsNullOrWhiteSpace(SystemPrompt) && Temperature == DefaultTemperature && TopP == 0 &&
+                       TopK == 0 && RepeatPenalty == 0 && MaxTokens == 0 && ContextSize == 0 && Threads == 0 &&
+                       Gpu == 0 && string.IsNullOrWhiteSpace(LoraPath);
+            }
+        }
+
+        public int EffectiveContext(AppSettings s) { return Math.Max(2048, ContextSize > 0 ? ContextSize : s.ContextSize); }
+        public int EffectiveThreads(AppSettings s) { return Math.Max(1, Threads > 0 ? Threads : s.Threads); }
+        public bool EffectiveGpu(AppSettings s) { return Gpu == 0 ? s.UseGpu : Gpu == 1; }
+
+        /// <summary>Berubah = server harus dijalankan ulang agar berlaku.</summary>
+        public string LaunchSignature(AppSettings s)
+        {
+            return string.Join("|", EffectiveContext(s), EffectiveThreads(s), EffectiveGpu(s),
+                LoraPath ?? "", string.IsNullOrWhiteSpace(LoraPath) ? 0 : LoraScale);
+        }
     }
 
     public class AppSettings
@@ -47,6 +98,30 @@ namespace OpenChatter2._0.Core
         public bool EnableThinking { get; set; } = false;
         public int ContextSize { get; set; } = 8192;
         public int Threads { get; set; } = 6;
+        /// <summary>Profil kustom per model, kuncinya path file model.</summary>
+        public Dictionary<string, ModelProfile> Profiles { get; set; } = new Dictionary<string, ModelProfile>();
+
+        /// <summary>Profil model; model tanpa profil memakai nilai bawaan (tidak pernah null).</summary>
+        public ModelProfile ProfileFor(string modelPath)
+        {
+            if (modelPath != null && Profiles != null)
+            {
+                var pair = Profiles.FirstOrDefault(p => string.Equals(p.Key, modelPath, StringComparison.OrdinalIgnoreCase));
+                if (pair.Value != null)
+                    return pair.Value;
+            }
+            return new ModelProfile();
+        }
+
+        public void SetProfile(string modelPath, ModelProfile profile)
+        {
+            if (Profiles == null)
+                Profiles = new Dictionary<string, ModelProfile>();
+            foreach (var key in Profiles.Keys.Where(k => string.Equals(k, modelPath, StringComparison.OrdinalIgnoreCase)).ToList())
+                Profiles.Remove(key);
+            if (!profile.IsDefault)
+                Profiles[modelPath] = profile;
+        }
 
         [JsonIgnore]
         public string EffectiveModelsFolder

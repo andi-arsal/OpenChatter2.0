@@ -51,6 +51,9 @@ namespace OpenChatter2._0.Core
         public LocalModel Model { get; private set; }
         public bool HasVision { get; private set; }
         public int ContextSize { get; private set; }
+        public bool UsesGpu { get; private set; }
+        /// <summary>Profil model yang sedang aktif (sampling, LoRA, dll.).</summary>
+        public ModelProfile Profile { get; private set; } = new ModelProfile();
 
         public static string ResolveServerPath(AppSettings settings)
         {
@@ -105,7 +108,11 @@ namespace OpenChatter2._0.Core
                 rng.GetBytes(keyBytes);
             apiKey = BitConverter.ToString(keyBytes).Replace("-", "");
             baseUrl = "http://127.0.0.1:" + port;
-            int context = Math.Max(2048, settings.ContextSize);
+            var profile = settings.ProfileFor(model.Path);
+            int context = profile.EffectiveContext(settings);
+            bool gpu = profile.EffectiveGpu(settings);
+            if (!string.IsNullOrWhiteSpace(profile.LoraPath) && !File.Exists(profile.LoraPath))
+                throw new FileNotFoundException(L.T("profile.loraMissing", profile.LoraPath));
 
             var args = new StringBuilder();
             args.Append("-m ").Append(Quote(model.Path));
@@ -113,12 +120,20 @@ namespace OpenChatter2._0.Core
                 args.Append(" --mmproj ").Append(Quote(mmproj));
             args.Append(" --host 127.0.0.1 --port ").Append(port);
             args.Append(" -c ").Append(context);
-            args.Append(" -t ").Append(Math.Max(1, settings.Threads));
+            args.Append(" -t ").Append(profile.EffectiveThreads(settings));
             // --cache-ram default 8 GB, terlalu besar untuk laptop 16 GB.
             args.Append(" --parallel 1 --cache-ram 512 --no-ui --jinja");
-            args.Append(settings.UseGpu ? " -ngl 99" : " --device none");
-            if (mmproj != null && !settings.UseGpu)
+            args.Append(gpu ? " -ngl 99" : " --device none");
+            if (mmproj != null && !gpu)
                 args.Append(" --no-mmproj-offload");
+            if (!string.IsNullOrWhiteSpace(profile.LoraPath))
+            {
+                if (Math.Abs(profile.LoraScale - 1.0) < 0.0001)
+                    args.Append(" --lora ").Append(Quote(profile.LoraPath));
+                else
+                    args.Append(" --lora-scaled ").Append(Quote(profile.LoraPath + ":" +
+                        profile.LoraScale.ToString("0.###", System.Globalization.CultureInfo.InvariantCulture)));
+            }
 
             var info = new ProcessStartInfo(exe, args.ToString())
             {
@@ -177,9 +192,17 @@ namespace OpenChatter2._0.Core
             }
 
             Model = model;
+            Profile = profile;
+            UsesGpu = gpu;
             HasVision = mmproj != null;
             ContextSize = context;
             ready = true;
+        }
+
+        /// <summary>Memakai profil baru untuk sampling tanpa memuat ulang (opsi peluncuran tidak berubah).</summary>
+        public void ApplyProfile(ModelProfile profile)
+        {
+            Profile = profile;
         }
 
         private async Task<bool> IsHealthyAsync(CancellationToken ct)
@@ -199,7 +222,7 @@ namespace OpenChatter2._0.Core
 
         /// <summary>Streaming chat (format OpenAI). Callback dipanggil di thread pemanggil.</summary>
         public async Task StreamChatAsync(JArray messages, int maxTokens, bool thinking,
-            Action<string> onContent, Action onReasoning, CancellationToken ct)
+            Action<string> onContent, Action onReasoning, CancellationToken ct, bool useProfileSampling = true)
         {
             if (!ready)
                 throw new InvalidOperationException(L.T("err.notReady"));
@@ -209,9 +232,18 @@ namespace OpenChatter2._0.Core
                 ["messages"] = messages,
                 ["stream"] = true,
                 ["max_tokens"] = maxTokens,
-                ["temperature"] = 0.7,
+                ["temperature"] = useProfileSampling ? Profile.Temperature : ModelProfile.DefaultTemperature,
                 ["chat_template_kwargs"] = new JObject { ["enable_thinking"] = thinking }
             };
+            if (useProfileSampling)
+            {
+                if (Profile.TopP > 0)
+                    body["top_p"] = Profile.TopP;
+                if (Profile.TopK > 0)
+                    body["top_k"] = Profile.TopK;
+                if (Profile.RepeatPenalty > 0)
+                    body["repeat_penalty"] = Profile.RepeatPenalty;
+            }
 
             using (var request = new HttpRequestMessage(HttpMethod.Post, baseUrl + "/v1/chat/completions"))
             {

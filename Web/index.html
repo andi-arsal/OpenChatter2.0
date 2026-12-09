@@ -252,6 +252,49 @@
       </form>
     </dialog>
 
+    <dialog id="profileDialog">
+      <div class="dialog-head">
+        <h2 id="profileTitle" data-i18n="profile.title">Sesuaikan model</h2>
+        <button type="button" class="icon-button" data-close title="Tutup" data-i18n-title="common.close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <form id="profileForm" class="dialog-body">
+        <p class="muted" data-i18n="profile.intro">Pengaturan ini hanya berlaku untuk model ini.</p>
+        <label class="field"><span data-i18n="profile.systemPrompt">Instruksi sistem (persona)</span>
+          <textarea id="pfSystem" rows="4" maxlength="4000" data-i18n-placeholder="profile.systemPromptPh"></textarea></label>
+
+        <h3 data-i18n="profile.sampling">Gaya jawaban</h3>
+        <div class="columns">
+          <label class="field"><span data-i18n="profile.temperature">Temperature</span><input id="pfTemperature" type="number" min="0" max="2" step="0.05" /></label>
+          <label class="field"><span data-i18n="profile.topP">Top P</span><input id="pfTopP" type="number" min="0" max="1" step="0.05" /></label>
+        </div>
+        <div class="columns">
+          <label class="field"><span data-i18n="profile.topK">Top K</span><input id="pfTopK" type="number" min="0" max="200" step="1" /></label>
+          <label class="field"><span data-i18n="profile.repeat">Penalti pengulangan</span><input id="pfRepeat" type="number" min="0" max="2" step="0.05" /></label>
+        </div>
+        <label class="field"><span data-i18n="profile.maxTokens">Panjang jawaban maks.</span><input id="pfMaxTokens" type="number" min="0" max="32768" step="64" /></label>
+
+        <h3 data-i18n="profile.engine">Mesin</h3>
+        <div class="columns">
+          <label class="field"><span data-i18n="settings.context">Ukuran konteks</span><select id="pfContext"></select></label>
+          <label class="field"><span data-i18n="settings.threads">Thread CPU</span><select id="pfThreads"></select></label>
+        </div>
+        <label class="field"><span>GPU / CPU</span><select id="pfGpu"></select></label>
+        <label class="field"><span data-i18n="profile.lora">Adapter LoRA (.gguf)</span>
+          <span class="row"><input id="pfLora" type="text" dir="ltr" readonly /><button type="button" id="pfPickLora" class="button" data-i18n="settings.pick">Pilih...</button><button type="button" id="pfClearLora" class="button" data-i18n="profile.loraNone">Tidak ada</button></span>
+        </label>
+        <label class="field"><span data-i18n="profile.loraScale">Kekuatan LoRA</span><input id="pfLoraScale" type="number" min="0" max="2" step="0.1" /></label>
+        <p class="muted" data-i18n="profile.loraHint">Adapter harus dibuat untuk model dasar yang sama.</p>
+        <p class="error" id="profileError" hidden></p>
+        <div class="actions">
+          <button type="button" id="pfReset" class="button" data-i18n="profile.reset">Kembalikan ke bawaan</button>
+          <button type="button" class="button" data-close data-i18n="common.cancel">Batal</button>
+          <button id="pfSave" class="button primary" data-i18n="common.save">Simpan</button>
+        </div>
+      </form>
+    </dialog>
+
     <dialog id="aboutDialog" class="small">
       <div class="dialog-head">
         <h2 data-i18n="app.about">Tentang</h2>
