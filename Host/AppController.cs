@@ -580,6 +580,7 @@ namespace OpenChatter2._0.Host
                 throw new ArgumentException(L.T("err.titleEmpty"));
             var chat = Find(id);
             chat.Title = title.Length > 80 ? title.Substring(0, 80) : title;
+            chat.AutoTitle = false;
             store.Save(chat);
             return store.List();
         }
@@ -617,7 +618,14 @@ namespace OpenChatter2._0.Host
             if (text.Length == 0 && image == null)
                 throw new ArgumentException(L.T("err.emptyMessage"));
 
-            var chat = string.IsNullOrEmpty(chatId) ? ChatStore.Create(MakeTitle(text)) : store.Get(chatId);
+            Conversation chat;
+            if (string.IsNullOrEmpty(chatId))
+            {
+                chat = ChatStore.Create(L.T("app.newChat"));
+                chat.AutoTitle = true; // judul asli dibuat AI setelah jawaban pertama
+            }
+            else
+                chat = store.Get(chatId);
 
             // Bila aplikasi sempat mati saat menjawab, jaga urutan user/assistant tetap berselang-seling.
             var last = chat.Messages.LastOrDefault();
@@ -672,6 +680,45 @@ namespace OpenChatter2._0.Host
 
             var answer = Finish(current, note);
             emit("generation.done", new { chatId = id, message = answer, summary = ChatSummary.From(current.Chat) });
+            if (current.Chat.AutoTitle)
+                await TitleChatAsync(current.Chat);
+        }
+
+        /// <summary>
+        /// Meminta model membuat judul. Server hanya melayani satu permintaan, jadi pesan yang dikirim
+        /// sementara itu cukup menunggu di antrean sebentar.
+        /// </summary>
+        private async Task TitleChatAsync(Conversation source)
+        {
+            var question = source.Messages.FirstOrDefault(m => m.Role == "user");
+            var answer = source.Messages.FirstOrDefault(m => m.Role == "assistant");
+            string title = null;
+            try
+            {
+                using (var timeout = new CancellationTokenSource(TimeSpan.FromMinutes(2)))
+                    title = await chatService.GenerateTitleAsync(question?.Content, answer?.Content, timeout.Token);
+            }
+            catch (Exception ex)
+            {
+                // Model diganti/dimatikan di tengah jalan: judul bukan hal penting, pakai cadangan.
+                Trace.WriteLine(ex);
+            }
+
+            try
+            {
+                var chat = Find(source.Id); // diambil ulang: bisa sudah diganti nama atau dihapus
+                if (!chat.AutoTitle)
+                    return;
+                chat.Title = title ?? MakeTitle(question?.Content);
+                chat.AutoTitle = false;
+                store.Save(chat);
+                emit("chat.titled", ChatSummary.From(chat));
+            }
+            catch (Exception ex) when (ex is InvalidOperationException || ex is IOException ||
+                                       ex is UnauthorizedAccessException)
+            {
+                Trace.WriteLine(ex);
+            }
         }
 
         private ChatMessage Finish(Generation current, string note)

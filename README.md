@@ -23,7 +23,7 @@ A local AI chat app for Windows. It runs language models on your own computer wi
   Right-click the Agent toggle to open the workspace folder (`%LocalAppData%\OpenChatter2.0\agent-workspace`).
 - **Offline voice output** (Supertonic 3) and **voice input** (OpenAI Whisper), both running on your computer.
 - **17 interface languages.** The Model profiles screen is translated into Indonesian and English so far; the other languages show Indonesian text there.
-- Chat history, rename and delete, Markdown rendering with code highlighting.
+- Chat history, rename and delete, Markdown rendering with code highlighting. The AI writes a short title for each new chat after its first answer; a title you rename yourself is never overwritten.
 
 ## Install
 

@@ -397,6 +397,45 @@ namespace OpenChatter2._0.Core
             return end < 0 ? "" : head.Substring(end + close.Length).TrimStart();
         }
 
+        /// <summary>Judul singkat buatan model untuk sebuah percakapan; null bila hasilnya tidak layak.</summary>
+        public async Task<string> GenerateTitleAsync(string question, string answer, CancellationToken ct)
+        {
+            var context = new StringBuilder();
+            if (!string.IsNullOrWhiteSpace(question))
+                context.AppendLine("User: " + Head(question, 600));
+            if (!string.IsNullOrWhiteSpace(answer))
+                context.AppendLine("Assistant: " + Head(answer, 600));
+            if (context.Length == 0)
+                return null;
+
+            var messages = new JArray
+            {
+                Message("system", "Write a title of 2 to 6 words that names the topic of this conversation. " +
+                                  "Do not copy the user's sentence; summarize what it is about. " +
+                                  "Use the same language as the user. " +
+                                  "Reply with the title only, without quotes or a final period."),
+                Message("user", context.ToString())
+            };
+            var result = new StringBuilder();
+            await engine.StreamChatAsync(messages, 32, false, s => result.Append(s), null, ct, false);
+            return CleanTitle(StripThinkBlock(result.ToString()));
+        }
+
+        private static string Head(string text, int max)
+        {
+            return text.Length > max ? text.Substring(0, max) : text;
+        }
+
+        private static string CleanTitle(string text)
+        {
+            string line = text.Trim().Split('\n')[0];
+            line = Regex.Replace(line, @"^[\s#>*_\-]*((title|judul)\s*[:：]\s*)?", "", RegexOptions.IgnoreCase);
+            line = line.Trim().Trim('"', '\'', '*', '_', '`', '“', '”', '«', '»', '「', '」').TrimEnd('.', '。').Trim();
+            if (line.Length == 0)
+                return null;
+            return line.Length > 60 ? line.Substring(0, 60).TrimEnd() + "…" : line;
+        }
+
         /// <summary>Untuk pertanyaan lanjutan ("berapa harganya?"), minta model menulis query yang lengkap.</summary>
         private async Task<string> BuildQueryAsync(List<ChatMessage> history, CancellationToken ct)
         {

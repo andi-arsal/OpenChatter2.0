@@ -151,6 +151,11 @@ const events = {
     }
     renderComposer();
   },
+  "chat.titled"(summary) {
+    // Jangan menggambar ulang daftar saat pengguna sedang mengetik nama chat.
+    if (document.activeElement?.closest("#chatList") && document.activeElement.tagName === "INPUT") return;
+    updateSummary(summary);
+  },
   "generation.discarded"(chatId) {
     if (state.generation?.chatId === chatId) state.generation = null;
     renderComposer();

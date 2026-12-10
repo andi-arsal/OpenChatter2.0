@@ -34,6 +34,8 @@ namespace OpenChatter2._0.Core
     {
         public string Id { get; set; }
         public string Title { get; set; }
+        /// <summary>True = judul masih sementara dan menunggu dibuat AI (belum diganti pengguna).</summary>
+        public bool AutoTitle { get; set; }
         public DateTime CreatedAt { get; set; }
         public DateTime UpdatedAt { get; set; }
         public List<ChatMessage> Messages { get; set; } = new List<ChatMessage>();

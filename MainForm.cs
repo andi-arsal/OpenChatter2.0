@@ -251,7 +251,7 @@ namespace OpenChatter2._0
             web.CoreWebView2.PostWebMessageAsJson(JsonConvert.SerializeObject(message, Json));
         }
 
-        /// <summary>Klik kanan hanya untuk edit teks: potong, salin, tempel, pilih semua.</summary>
+        /// <summary> Klik kanan hanya untuk edit teks: potong, salin, tempel, pilih semua.</summary>
         private static void FilterContextMenu(object sender, CoreWebView2ContextMenuRequestedEventArgs e)
         {
             string[] allowed = { "undo", "redo", "cut", "copy", "paste", "selectAll" };
