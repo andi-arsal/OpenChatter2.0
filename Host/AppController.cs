@@ -16,7 +16,7 @@ using OpenChatter2._0.Core;
 namespace OpenChatter2._0.Host
 {
     /// <summary>Logika aplikasi yang dipanggil halaman web lewat perintah, dan mengirim balik event.</summary>
-    internal sealed class AppController : IDisposable
+    internal sealed partial class AppController : IDisposable
     {
         private const int MaxImageLength = 8 * 1024 * 1024;
         private static readonly Regex ImagePattern =
@@ -78,6 +78,7 @@ namespace OpenChatter2._0.Host
                 if (owner.IsHandleCreated && !owner.IsDisposed)
                     owner.BeginInvoke(new Action(() => SetStatus("error", () => L.T("status.crashed"))));
             };
+            StartWhatsApp();
         }
 
         public bool IsDownloading { get { return download != null; } }
@@ -163,10 +164,20 @@ namespace OpenChatter2._0.Host
                 case "open.modelsFolder":
                     OpenFolder(settings.EffectiveModelsFolder);
                     return null;
+                case "avatar.list": return Avatars.List();
+                case "open.avatarsFolder":
+                    Directory.CreateDirectory(Avatars.UserDir);
+                    OpenFolder(Avatars.UserDir);
+                    return null;
+                case "call.mode":
+                    chatService.VoiceCall = (bool)args["on"];
+                    return null;
                 case "open.link":
                     OpenWebLink((string)args["url"]);
                     return null;
                 default:
+                    if (command != null && command.StartsWith("wa.", StringComparison.Ordinal))
+                        return await HandleWhatsAppAsync(command, args);
                     throw new InvalidOperationException(L.T("err.unknownCommand", command));
             }
         }
@@ -319,6 +330,7 @@ namespace OpenChatter2._0.Host
                 engine.Stop();
                 SetStatus("offline", () => L.T("status.offline"));
             }
+            waAssistant.ReleaseModel(model.Path);
             // Hanya file yang dipilih; mmproj dan file lain di folder dibiarkan.
             File.Delete(model.Path);
             settings.SetProfile(model.Path, new ModelProfile());
@@ -385,8 +397,12 @@ namespace OpenChatter2._0.Host
         {
             return new
             {
-                supported = SpeechEngine.IsSupportedSystem,
-                installed = speech.IsInstalled,
+                supported = settings.TtsProvider == "online" || SpeechEngine.IsSupportedSystem,
+                // Efektif: suara yang sedang dipilih siap dipakai (lokal terpasang, atau endpoint online sudah diisi).
+                installed = settings.TtsProvider == "online" ? OnlineSpeech.IsConfigured(settings) : speech.IsInstalled,
+                localInstalled = speech.IsInstalled,
+                provider = settings.TtsProvider == "online" ? "online" : "local",
+                online = new { url = settings.TtsUrl, hasKey = !string.IsNullOrEmpty(settings.TtsKey), model = settings.TtsModel, voice = settings.TtsVoice },
                 voice = settings.SpeechVoice,
                 voices = SpeechEngine.Voices,
                 speed = settings.SpeechSpeed,
@@ -412,15 +428,22 @@ namespace OpenChatter2._0.Host
             if (clean.Length == 0)
                 throw new InvalidOperationException(L.T("tts.nothing"));
             string language = SpeechText.DetectLanguage(clean, L.Current.Code);
-            if (!SpeechText.IsSupported(language))
+            // Server online menentukan sendiri bahasa yang didukung.
+            if (settings.TtsProvider != "online" && !SpeechText.IsSupported(language))
                 throw new InvalidOperationException(L.T("tts.unsupported"));
             return new { language, chunks = SpeechText.Split(clean, language) };
         }
 
         private async Task<object> SynthesizeAsync(string text, string language)
         {
-            if (string.IsNullOrWhiteSpace(text) || text.Length > 1000 || !SpeechText.IsSupported(language))
+            bool online = settings.TtsProvider == "online";
+            if (string.IsNullOrWhiteSpace(text) || text.Length > 1000 || (!online && !SpeechText.IsSupported(language)))
                 throw new ArgumentException(L.T("tts.nothing"));
+            if (online)
+            {
+                byte[] audio = await OnlineSpeech.SynthesizeAsync(settings, text, language, settings.SpeechSpeed, CancellationToken.None);
+                return new { audio = Convert.ToBase64String(audio) };
+            }
             byte[] wave = await speech.SynthesizeAsync(text, language, settings.SpeechVoice, (float)settings.SpeechSpeed);
             return new { audio = Convert.ToBase64String(wave) };
         }
@@ -854,6 +877,23 @@ namespace OpenChatter2._0.Host
                     settings.SpeechSpeed = speed;
                 settings.SpeechAutoRead = (bool)args["speechAutoRead"];
             }
+            if (args["ttsProvider"] != null)
+            {
+                string provider = (string)args["ttsProvider"];
+                string url = ((string)args["ttsUrl"] ?? "").Trim();
+                Uri endpoint;
+                if (provider == "online" && !OnlineSpeech.TryEndpoint(url, out endpoint))
+                    throw new ArgumentException(L.T("tts.onlineBadUrl"));
+                settings.TtsProvider = provider == "online" ? "online" : "local";
+                settings.TtsUrl = url;
+                settings.TtsModel = ((string)args["ttsModel"] ?? "").Trim();
+                settings.TtsVoice = ((string)args["ttsVoice"] ?? "").Trim();
+                string key = (string)args["ttsKey"];
+                if (!string.IsNullOrEmpty(key)) // kosong = pertahankan yang tersimpan
+                    settings.TtsKey = key.Trim();
+                if ((bool?)args["ttsKeyClear"] == true)
+                    settings.TtsKey = "";
+            }
             if (args["sttModel"] != null)
             {
                 string model = (string)args["sttModel"];
@@ -1081,6 +1121,7 @@ namespace OpenChatter2._0.Host
                 Finish(running, L.T("note.closed"));
             // Engine dimatikan dulu, baru dibatalkan: koneksi streaming yang sudah putus
             // tidak mungkin menahan thread UI saat dibatalkan.
+            DisposeWhatsApp();
             engine.Dispose();
             speech.Dispose();
             mic?.Dispose();

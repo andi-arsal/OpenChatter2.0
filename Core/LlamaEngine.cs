@@ -7,7 +7,6 @@ using System.Net;
 using System.Net.Http;
 using System.Net.Http.Headers;
 using System.Net.Sockets;
-using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Threading;
@@ -39,13 +38,21 @@ namespace OpenChatter2._0.Core
         private readonly Queue<string> recentLog = new Queue<string>();
         private Process process;
         private StreamWriter logWriter;
-        private IntPtr job;
+        private readonly ProcessJob job = new ProcessJob();
         private string baseUrl;
         private string apiKey;
         private volatile bool ready;
 
         /// <summary>Terpicu jika server mati sendiri (bukan karena Stop).</summary>
         public event Action Crashed;
+
+        private readonly string logFile;
+
+        /// <param name="logFile">Dibedakan bila lebih dari satu server berjalan.</param>
+        public LlamaEngine(string logFile = null)
+        {
+            this.logFile = logFile ?? AppPaths.EngineLog;
+        }
 
         public bool IsReady { get { return ready; } }
         public LocalModel Model { get; private set; }
@@ -150,7 +157,7 @@ namespace OpenChatter2._0.Core
             lock (logLock)
             {
                 recentLog.Clear();
-                logWriter = new StreamWriter(AppPaths.EngineLog, false, Encoding.UTF8) { AutoFlush = true };
+                logWriter = new StreamWriter(logFile, false, Encoding.UTF8) { AutoFlush = true };
             }
 
             var started = new Process { StartInfo = info, EnableRaisingEvents = true };
@@ -166,7 +173,7 @@ namespace OpenChatter2._0.Core
             };
             process = started;
             started.Start();
-            AttachToJob(started);
+            job.Attach(started);
             started.BeginOutputReadLine();
             started.BeginErrorReadLine();
 
@@ -340,11 +347,7 @@ namespace OpenChatter2._0.Core
         public void Dispose()
         {
             Stop();
-            if (job != IntPtr.Zero)
-            {
-                CloseHandle(job);
-                job = IntPtr.Zero;
-            }
+            job.Dispose();
         }
 
         private void AppendLog(string line)
@@ -367,7 +370,7 @@ namespace OpenChatter2._0.Core
             {
                 var lines = recentLog.ToArray();
                 int skip = Math.Max(0, lines.Length - count);
-                return string.Join("\n", lines, skip, lines.Length - skip) + "\n\n" + L.T("engine.fullLog", AppPaths.EngineLog);
+                return string.Join("\n", lines, skip, lines.Length - skip) + "\n\n" + L.T("engine.fullLog", logFile);
             }
         }
 
@@ -384,58 +387,5 @@ namespace OpenChatter2._0.Core
         {
             return "\"" + path + "\""; // path Windows tidak boleh berisi tanda kutip
         }
-
-        // ---- Job Object: llama-server ikut mati walau aplikasi crash / di-End Task ----
-
-        private void AttachToJob(Process child)
-        {
-            if (job == IntPtr.Zero)
-            {
-                job = CreateJobObject(IntPtr.Zero, null);
-                var limits = new JOBOBJECT_EXTENDED_LIMIT_INFORMATION();
-                limits.BasicLimitInformation.LimitFlags = 0x2000; // KILL_ON_JOB_CLOSE
-                SetInformationJobObject(job, 9, ref limits,
-                    (uint)Marshal.SizeOf(typeof(JOBOBJECT_EXTENDED_LIMIT_INFORMATION)));
-            }
-            AssignProcessToJobObject(job, child.Handle);
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct JOBOBJECT_BASIC_LIMIT_INFORMATION
-        {
-            public long PerProcessUserTimeLimit, PerJobUserTimeLimit;
-            public uint LimitFlags;
-            public UIntPtr MinimumWorkingSetSize, MaximumWorkingSetSize;
-            public uint ActiveProcessLimit;
-            public UIntPtr Affinity;
-            public uint PriorityClass, SchedulingClass;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct IO_COUNTERS
-        {
-            public ulong ReadOps, WriteOps, OtherOps, ReadBytes, WriteBytes, OtherBytes;
-        }
-
-        [StructLayout(LayoutKind.Sequential)]
-        private struct JOBOBJECT_EXTENDED_LIMIT_INFORMATION
-        {
-            public JOBOBJECT_BASIC_LIMIT_INFORMATION BasicLimitInformation;
-            public IO_COUNTERS IoInfo;
-            public UIntPtr ProcessMemoryLimit, JobMemoryLimit, PeakProcessMemoryUsed, PeakJobMemoryUsed;
-        }
-
-        [DllImport("kernel32.dll", CharSet = CharSet.Unicode)]
-        private static extern IntPtr CreateJobObject(IntPtr attributes, string name);
-
-        [DllImport("kernel32.dll")]
-        private static extern bool SetInformationJobObject(IntPtr job, int infoClass,
-            ref JOBOBJECT_EXTENDED_LIMIT_INFORMATION info, uint length);
-
-        [DllImport("kernel32.dll")]
-        private static extern bool AssignProcessToJobObject(IntPtr job, IntPtr process);
-
-        [DllImport("kernel32.dll")]
-        private static extern bool CloseHandle(IntPtr handle);
     }
 }

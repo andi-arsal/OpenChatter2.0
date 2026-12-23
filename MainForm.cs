@@ -3,9 +3,8 @@ using System.Diagnostics;
 using System.Drawing;
 using System.IO;
 using System.Linq;
+using System.Runtime.InteropServices;
 using System.Windows.Forms;
-using MetroFramework;
-using MetroFramework.Forms;
 using Microsoft.Web.WebView2.Core;
 using Microsoft.Web.WebView2.WinForms;
 using Newtonsoft.Json;
@@ -18,16 +17,52 @@ using static OpenChatter2._0.Host.MetroDpi;
 namespace OpenChatter2._0
 {
     /// <summary>
-    /// Jendela MetroForm berisi WebView2: menyajikan halaman dari dalam exe dan menjembatani pesannya.
+    /// Jendela berisi WebView2: menyajikan halaman dari dalam exe dan menjembatani pesannya.
     /// </summary>
-    public class MainForm : MetroForm
+    public class MainForm : Form
     {
+        // Bilah judul memakai bingkai bawaan Windows (tombol minimize/maximize/close asli, termasuk
+        // menu Snap Layouts Windows 11 di tombol maximize); DWM hanya mewarnainya gelap agar serasi.
+        private const int DwmUseImmersiveDarkModeOld = 19;
+        private const int DwmUseImmersiveDarkMode = 20;
+        private const int DwmBorderColor = 34;
+        private const int DwmCaptionColor = 35;
+        private const int DwmTextColor = 36;
+
+        [DllImport("dwmapi.dll")]
+        private static extern int DwmSetWindowAttribute(IntPtr hwnd, int attribute, ref int value, int size);
+
+        private static int Colorref(int r, int g, int b) { return r | (g << 8) | (b << 16); }
+
+        private void StyleTitleBar()
+        {
+            try
+            {
+                int on = 1;
+                if (DwmSetWindowAttribute(Handle, DwmUseImmersiveDarkMode, ref on, sizeof(int)) != 0)
+                    DwmSetWindowAttribute(Handle, DwmUseImmersiveDarkModeOld, ref on, sizeof(int));
+                // Windows 11 (build 22000+): warna judul sama dengan latar aplikasi. Di Windows 10 diabaikan.
+                int caption = Colorref(17, 17, 17), text = Colorref(236, 236, 236), border = Colorref(63, 63, 63);
+                DwmSetWindowAttribute(Handle, DwmCaptionColor, ref caption, sizeof(int));
+                DwmSetWindowAttribute(Handle, DwmTextColor, ref text, sizeof(int));
+                DwmSetWindowAttribute(Handle, DwmBorderColor, ref border, sizeof(int));
+            }
+            catch (DllNotFoundException) { }
+            catch (EntryPointNotFoundException) { }
+        }
+
+        protected override void OnHandleCreated(EventArgs e)
+        {
+            base.OnHandleCreated(e);
+            StyleTitleBar();
+        }
+
         // Alamat semu; semua permintaan dijawab dari resource di dalam exe, tanpa server lokal.
         private const string Origin = "https://openchatter.localhost/";
 
         private const string ContentSecurityPolicy =
-            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; " +
-            "connect-src 'none'; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
+            "default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data: blob:; " +
+            "connect-src 'self' blob:; base-uri 'none'; form-action 'none'; frame-ancestors 'none'";
 
         private static readonly JsonSerializerSettings Json = new JsonSerializerSettings
         {
@@ -57,9 +92,7 @@ namespace OpenChatter2._0
         {
             AutoScaleMode = AutoScaleMode.None;
             Text = "Open Chatter 2.0";
-            Theme = MetroThemeStyle.Dark;
-            Style = MetroColorStyle.Teal;
-            ShadowType = MetroFormShadowType.AeroShadow;
+            BackColor = Color.FromArgb(17, 17, 17);
             StartPosition = FormStartPosition.CenterScreen;
             try { Icon = Icon.ExtractAssociatedIcon(Application.ExecutablePath); }
             catch (ArgumentException) { }
@@ -68,10 +101,7 @@ namespace OpenChatter2._0
             Size = new Size(Math.Min(S(1180), screen.Width * 94 / 100),
                             Math.Min(S(780), screen.Height * 94 / 100));
             MinimumSize = new Size(Math.Min(S(800), screen.Width), Math.Min(S(640), screen.Height));
-            // Atas: judul Metro. Kanan/bawah disisakan agar pegangan resize MetroForm tidak tertutup.
-            Padding = new Padding(S(6), S(62), S(8), S(14));
             Controls.Add(web);
-            MetroDpi.ScaleWindowButtons(this);
         }
 
         protected override async void OnShown(EventArgs e)
@@ -166,7 +196,8 @@ namespace OpenChatter2._0
         {
             string path = new Uri(e.Request.Uri).AbsolutePath.TrimStart('/');
             byte[] bytes = path.StartsWith("img/", StringComparison.Ordinal) ? ReadCachedImage(path.Substring(4))
-                                                                            : EmbeddedLibraries.Read("web/" + path);
+                : path.StartsWith("avatars/", StringComparison.Ordinal) ? Avatars.Read(Uri.UnescapeDataString(path.Substring(8)))
+                : EmbeddedLibraries.Read("web/" + path);
             var environment = web.CoreWebView2.Environment;
             if (bytes == null)
             {
@@ -185,6 +216,7 @@ namespace OpenChatter2._0
                 case ".png": type = "image/png"; break;
                 case ".gif": type = "image/gif"; break;
                 case ".webp": type = "image/webp"; break;
+                case ".vrm": type = "model/gltf-binary"; break;
                 default: type = "application/octet-stream"; break;
             }
             e.Response = environment.CreateWebResourceResponse(new MemoryStream(bytes), 200, "OK",

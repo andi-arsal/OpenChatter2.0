@@ -140,6 +140,13 @@
     <Compile Include="Core\SpeechEngine.cs" />
     <Compile Include="Core\SpeechRecognizer.cs" />
     <Compile Include="Core\SpeechText.cs" />
+    <Compile Include="Core\ProcessJob.cs" />
+    <Compile Include="Core\Avatars.cs" />
+    <Compile Include="Core\OnlineSpeech.cs" />
+    <Compile Include="Core\WhatsAppBridge.cs" />
+    <Compile Include="Core\WhatsAppLog.cs" />
+    <Compile Include="Core\WhatsAppAssistant.cs" />
+    <Compile Include="Host\AppController.WhatsApp.cs" />
     <!-- Terjemahan antarmuka: satu file per bahasa -->
     <EmbeddedResource Include="Lang\*.txt">
       <LogicalName>lang/%(Filename).txt</LogicalName>
@@ -157,6 +164,21 @@
     </EmbeddedResource>
     <EmbeddedResource Include="Web\app.js">
       <LogicalName>web/app.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\whatsapp.js">
+      <LogicalName>web/whatsapp.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\voicecall.js">
+      <LogicalName>web/voicecall.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\vendor\avatar3d.js">
+      <LogicalName>web/vendor/avatar3d.js</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\wa.png">
+      <LogicalName>web/wa.png</LogicalName>
+    </EmbeddedResource>
+    <EmbeddedResource Include="Web\smartphone.png">
+      <LogicalName>web/smartphone.png</LogicalName>
     </EmbeddedResource>
     <EmbeddedResource Include="Web\vendor\marked.js">
       <LogicalName>web/vendor/marked.js</LogicalName>
@@ -232,6 +254,15 @@
   </ItemGroup>
   <ItemGroup>
     <Content Include="ai.ico" />
+    <!-- Avatar VRM bawaan: disalin ke folder avatars di samping exe -->
+    <Content Include="Avatars\*.vrm">
+      <Link>avatars\%(Filename)%(Extension)</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
+    <Content Include="Avatars\LICENSE.txt">
+      <Link>avatars\LICENSE.txt</Link>
+      <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+    </Content>
     <None Include="Resources\Google-Search-Logo.png" />
     <None Include="Resources\Pi7_Tool_Pi7_Tool_arsal.jpg" />
   </ItemGroup>

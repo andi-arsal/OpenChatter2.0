@@ -93,3 +93,41 @@ This assembles `Website\` for GitHub Pages and pushes it to the `gh-pages` branc
 ## License
 
 MIT. See [LICENSE.txt](LICENSE.txt). Third-party components are listed in [THIRD-PARTY-NOTICES.txt](THIRD-PARTY-NOTICES.txt). The voice model has its own license, shown in the installer and on the website.
+
+## WhatsApp API
+
+Menu **Pengaturan > WhatsApp API** menautkan nomor WhatsApp lewat QR, mengirim pesan, dan (opsional) membalas chat pribadi
+yang masuk dengan model lokal. Bridge-nya ada di `whatsapp-mcp/` (dari [lharries/whatsapp-mcp](https://github.com/lharries/whatsapp-mcp),
+berbasis [whatsmeow](https://github.com/tulir/whatsmeow)), dengan tambahan status/QR/putus sesi, token pengaman, dan antrean pesan masuk.
+
+### Build bridge (sekali)
+
+Butuh Go dan compiler C (mis. WinLibs):
+
+```powershell
+cd whatsapp-mcp\whatsapp-bridge
+$env:CGO_ENABLED = "1"
+go build -ldflags="-s -w" -o whatsapp-bridge.exe .
+```
+
+Aplikasi mencari `whatsapp\whatsapp-bridge.exe` di samping exe, lalu `whatsapp-mcp\whatsapp-bridge\` saat pengembangan.
+`Installer\pack-payload.ps1` menyertakannya bila sudah dibuild.
+
+### Pemakaian
+
+1. Tab **Pengaturan**: aktifkan, cek port (bawaan 8091) dan kode negara.
+2. Tab **Koneksi**: **Mulai bridge**, lalu scan QR (WhatsApp > Perangkat tertaut). Sesi tersimpan di `%LOCALAPPDATA%\OpenChatter2.0\whatsapp`.
+3. Tab **Asisten** (mati secara bawaan): instruksi umum, model, dan **aturan balasan**. Aturan pertama yang kata kuncinya cocok dipakai;
+   bila tidak ada, model memilih berdasarkan "Kapan dipakai". Tiap aturan bisa memakai model sendiri.
+
+Asisten hanya membalas chat pribadi berisi teks selama aplikasi terbuka, diam sementara setelah Anda membalas sendiri, dan dibatasi
+per nomor per jam serta 200 balasan per hari. Ia tidak punya akses ke alat Agent, file, web, ataupun chat aplikasi.
+
+### Server MCP (opsional)
+
+`whatsapp-mcp/whatsapp-mcp-server` memberi klien MCP (mis. Claude Desktop) akses baca dan kirim WhatsApp; otomatis memakai
+data dan token bridge milik Open Chatter. Jalankan `uv sync` di folder itu, lalu daftarkan seperti di `whatsapp-mcp/README.md`.
+Klien tersebut dapat membaca seluruh riwayat pesan yang tersimpan, jadi daftarkan hanya bila memang diperlukan.
+
+> **Perhatian:** ini jalur tidak resmi; WhatsApp dapat memblokir nomor yang memakainya. Pesan yang masuk dan keluar juga tersimpan
+> di komputer ini (`whatsapp\store\messages.db`) sampai sesi diputus.

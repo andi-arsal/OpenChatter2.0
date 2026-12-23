@@ -41,6 +41,8 @@
       </symbol>
       <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3 6a2 2 0 012-2h4l2 3h8a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z" /></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18" /></symbol>
+      <symbol id="i-phone" viewBox="0 0 24 24"><path d="M5 4h4l2 5-2.5 1.5a11 11 0 005 5L15 13l5 2v4a2 2 0 01-2 2A16 16 0 013 6a2 2 0 012-2z" /></symbol>
+      <symbol id="i-mic-off" viewBox="0 0 24 24"><path d="M4 4l16 16M9 5.2A3 3 0 0115 6v5M15 14.5A3 3 0 019 12V9M5.5 11a6.5 6.5 0 009.8 5.6M18.5 11a6.4 6.4 0 01-.6 2.7M12 17.5V21M8.5 21h7" /></symbol>
       <symbol id="i-speaker" viewBox="0 0 24 24"><path d="M4 9v6h4l5 4V5L8 9H4zM16.5 8.5a5 5 0 010 7M19 6a8.5 8.5 0 010 12" /></symbol>
       <symbol id="i-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5.5 11a6.5 6.5 0 0013 0M12 17.5V21M8.5 21h7" /></symbol>
       <symbol id="i-facebook" viewBox="0 0 24 24"><path fill="currentColor" stroke="none" d="M24 12a12 12 0 10-13.9 11.85v-8.38H7.08V12h3.02V9.36c0-2.98 1.78-4.63 4.5-4.63 1.3 0 2.67.23 2.67.23v2.93h-1.5c-1.48 0-1.94.92-1.94 1.86V12h3.3l-.53 3.47h-2.77v8.38A12 12 0 0024 12z" /></symbol>
@@ -87,6 +89,9 @@
           <select id="modelSelect" title="Model"></select>
           <button id="reloadButton" class="icon-button" title="Muat ulang model" data-i18n-title="app.reloadModel">
             <svg><use href="#i-reload" /></svg>
+          </button>
+          <button id="callButton" class="icon-button call-start" title="Panggilan suara dengan avatar 3D" data-i18n-title="call.start">
+            <svg><use href="#i-phone" /></svg>
           </button>
           <div id="status" class="status offline"><span class="dot"></span><span id="statusText">Offline</span></div>
         </header>
@@ -205,6 +210,23 @@
       <form id="settingsForm" class="dialog-body">
         <label class="field"><span data-i18n="settings.language">Bahasa (Language)</span><select id="setLanguage"></select></label>
         <h3 data-i18n="tts.section">Suara (Supertonic 3)</h3>
+        <label class="field"><span data-i18n="tts.provider">Sumber suara</span>
+          <select id="setTtsProvider">
+            <option value="local" data-i18n="tts.providerLocal">Lokal (Supertonic 3, offline)</option>
+            <option value="online" data-i18n="tts.providerOnline">Online (endpoint kompatibel OpenAI)</option>
+          </select>
+        </label>
+        <div id="ttsOnlineBox" hidden>
+          <label class="field"><span data-i18n="tts.onlineUrl">Alamat server (URL)</span><input id="setTtsUrl" type="text" spellcheck="false" placeholder="https://host.example/v1" /></label>
+          <div class="columns">
+            <label class="field"><span data-i18n="tts.onlineKey">API key (opsional)</span><input id="setTtsKey" type="password" autocomplete="off" spellcheck="false" /></label>
+            <label class="field"><span data-i18n="tts.onlineModel">Model</span><input id="setTtsModel" type="text" spellcheck="false" placeholder="kokoro" /></label>
+          </div>
+          <label class="field"><span data-i18n="tts.onlineVoice">Suara (satu nama, atau per bahasa)</span><input id="setTtsVoice" type="text" spellcheck="false" placeholder="ja=jf_alpha, en=af_bella, *=af_bella" /></label>
+          <label class="check"><input id="setTtsKeyClear" type="checkbox" /><span data-i18n="tts.onlineKeyClear">Hapus API key tersimpan</span></label>
+          <p class="muted" data-i18n="tts.onlineNote">Teks jawaban AI dikirim ke server ini untuk diubah menjadi suara. Alamat publik wajib https.</p>
+        </div>
+        <div id="ttsLocalBox">
         <div class="row">
           <span id="speechState" class="muted"></span>
           <button type="button" id="speechInstallButton" class="button" data-i18n="tts.install">Unduh suara</button>
@@ -212,6 +234,7 @@
         <div class="columns">
           <label class="field"><span data-i18n="tts.voice">Suara</span><select id="setSpeechVoice"></select></label>
           <label class="field"><span data-i18n="tts.speed">Kecepatan bicara</span><select id="setSpeechSpeed"></select></label>
+        </div>
         </div>
         <label class="check"><input id="setSpeechAutoRead" type="checkbox" /><span data-i18n="tts.autoRead">Bacakan jawaban secara otomatis</span></label>
         <p class="muted"><span data-i18n="tts.aiVoice">Suara ini dibuat oleh mesin (AI).</span> <a id="speechLicense" class="license-link" data-i18n="tts.licenseLink">Baca lisensi lengkap</a></p>
@@ -228,6 +251,12 @@
         </div>
         <label class="check"><input id="setSttAutoSend" type="checkbox" /><span data-i18n="stt.autoSend">Kirim pesan otomatis setelah dikenali</span></label>
         <p class="muted" data-i18n="stt.privacy">Rekaman hanya diproses di komputer ini dan tidak disimpan.</p>
+
+        <h3>WhatsApp API</h3>
+        <div class="row">
+          <span class="muted grow" data-i18n="wa.entryHint">Tautkan nomor WhatsApp dan atur asisten balas otomatis.</span>
+          <button type="button" id="openWhatsApp" class="button" data-i18n="wa.open">WhatsApp API...</button>
+        </div>
 
         <h3>Engine llama.cpp</h3>
         <label class="check"><input id="setGpu" type="checkbox" /><span data-i18n="settings.gpu">Akselerasi GPU (Vulkan)</span></label>
@@ -250,6 +279,120 @@
           <button id="saveSettingsButton" class="button primary" data-i18n="common.save">Simpan</button>
         </div>
       </form>
+    </dialog>
+
+    <dialog id="waDialog" class="wide">
+      <div class="dialog-head">
+        <h2>WhatsApp API</h2>
+        <button class="icon-button" data-close title="Tutup" data-i18n-title="common.close">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div class="tabs">
+        <button type="button" data-wa-tab="conn" class="active" data-i18n="wa.tabConn">Koneksi</button>
+        <button type="button" data-wa-tab="assistant" data-i18n="wa.tabAssistant">Asisten</button>
+        <button type="button" data-wa-tab="send" data-i18n="wa.tabSend">Kirim pesan</button>
+        <button type="button" data-wa-tab="log" data-i18n="wa.tabLog">Riwayat</button>
+        <button type="button" data-wa-tab="config" data-i18n="app.settings">Pengaturan</button>
+      </div>
+      <p id="waNotice" class="warning" hidden></p>
+      <div class="dialog-body">
+        <div data-wa-panel="conn">
+          <div id="waPair" class="wa-pair" hidden>
+            <div class="wa-qr">
+              <img id="waQr" alt="QR" hidden />
+              <img class="wa-qr-logo" src="wa.png" alt="" />
+              <span id="waQrWait" data-i18n="wa.waitingQr">Menunggu QR...</span>
+            </div>
+            <div class="wa-steps">
+              <strong data-i18n="wa.linkTitle">Tautkan WhatsApp</strong>
+              <ol>
+                <li data-i18n="wa.step1">Buka WhatsApp di ponsel Anda.</li>
+                <li data-i18n="wa.step2">Ketuk Setelan atau titik tiga, lalu Perangkat tertaut.</li>
+                <li data-i18n="wa.step3">Ketuk Tautkan perangkat.</li>
+                <li data-i18n="wa.step4">Arahkan kamera ponsel ke QR.</li>
+              </ol>
+              <p class="muted" data-i18n="wa.qrHint">QR berganti otomatis.</p>
+            </div>
+          </div>
+          <div id="waLink" class="wa-link off">
+            <img class="wa-logo" src="wa.png" alt="WhatsApp" />
+            <div class="wa-line"><span></span></div>
+            <img class="wa-phone" src="smartphone.png" alt="" />
+          </div>
+          <p id="waState" class="wa-state"></p>
+          <div class="actions">
+            <button type="button" id="waLogout" class="button danger" data-i18n="wa.logout" hidden>Putuskan sesi</button>
+            <button type="button" id="waStop" class="button" data-i18n="wa.stop" hidden>Hentikan bridge</button>
+            <button type="button" id="waStart" class="button primary" data-i18n="wa.start">Mulai bridge</button>
+          </div>
+          <form id="waTestForm" class="wa-form">
+            <label class="field"><span data-i18n="wa.testNumber">Tes kirim ke nomor (kosong = nomor tertaut)</span>
+              <span class="row"><input id="waTestNumber" type="text" dir="ltr" maxlength="20" autocomplete="off" /><button id="waTestButton" class="button" data-i18n="wa.test">Kirim tes</button></span>
+            </label>
+          </form>
+          <p class="muted" data-i18n="wa.sessionHint">Sesi tersimpan di komputer ini.</p>
+        </div>
+
+        <div data-wa-panel="assistant" hidden>
+          <form id="waAssistantForm" class="wa-form">
+            <label class="check"><input id="waAssistant" type="checkbox" /><span data-i18n="wa.assistantOn">Balas chat yang masuk secara otomatis</span></label>
+            <p class="muted" data-i18n="wa.assistantHint">Hanya chat pribadi.</p>
+            <label class="field"><span data-i18n="wa.model">Model untuk membalas</span><select id="waModel"></select></label>
+            <p class="muted" data-i18n="wa.modelHint">Model yang berbeda dari model chat dimuat terpisah dan menambah pemakaian RAM.</p>
+            <label class="field"><span data-i18n="wa.instructions">Instruksi umum (berlaku untuk semua balasan)</span>
+              <textarea id="waInstructions" rows="5" maxlength="4000" data-i18n-placeholder="wa.instructionsPh"></textarea></label>
+            <h3 data-i18n="wa.rules">Aturan balasan</h3>
+            <p class="muted" data-i18n="wa.rulesHint">Aturan pertama yang cocok dengan pesan masuk dipakai.</p>
+            <div id="waRules"></div>
+            <button type="button" id="waAddRule" class="button" data-i18n="wa.addRule">Tambah aturan</button>
+
+            <label class="field"><span data-i18n="wa.scope">Siapa yang dibalas</span>
+              <select id="waScope">
+                <option value="all" data-i18n="wa.scopeAll">Semua chat pribadi</option>
+                <option value="list" data-i18n="wa.scopeList">Hanya nomor tertentu</option>
+              </select></label>
+            <label class="field" id="waAllowField"><span data-i18n="wa.allow">Nomor yang dibalas (satu per baris)</span>
+              <textarea id="waAllow" rows="3" dir="ltr"></textarea></label>
+            <label class="field"><span data-i18n="wa.ignore">Nomor yang tidak pernah dibalas (satu per baris)</span>
+              <textarea id="waIgnore" rows="3" dir="ltr"></textarea></label>
+            <div class="columns">
+              <label class="field"><span data-i18n="wa.pause">Jeda setelah Anda membalas sendiri (menit)</span><input id="waPause" type="number" min="0" max="1440" /></label>
+              <label class="field"><span data-i18n="wa.maxPerHour">Maks. balasan per nomor per jam</span><input id="waMax" type="number" min="1" max="60" /></label>
+            </div>
+            <div class="actions"><button class="button primary" data-i18n="common.save">Simpan</button></div>
+          </form>
+        </div>
+
+        <div data-wa-panel="send" hidden>
+          <form id="waSendForm" class="wa-form">
+            <div class="columns">
+              <label class="field"><span data-i18n="wa.number">Nomor WhatsApp</span><input id="waNumber" type="text" dir="ltr" maxlength="20" autocomplete="off" /></label>
+              <label class="field"><span data-i18n="wa.name">Nama penerima (untuk riwayat)</span><input id="waName" type="text" maxlength="100" autocomplete="off" /></label>
+            </div>
+            <label class="field"><span data-i18n="wa.message">Pesan (maks. 1000 karakter)</span><textarea id="waMessage" rows="5" maxlength="1000" dir="auto"></textarea></label>
+            <div class="actions"><button id="waSendButton" class="button primary" data-i18n="composer.send">Kirim</button></div>
+          </form>
+        </div>
+
+        <div data-wa-panel="log" hidden>
+          <p class="muted" data-i18n="wa.logHint">Isi pesan tidak disimpan di riwayat.</p>
+          <div id="waLog"></div>
+        </div>
+
+        <div data-wa-panel="config" hidden>
+          <form id="waConfigForm" class="wa-form">
+            <p class="warning" data-i18n="wa.risk">Memakai API tidak resmi.</p>
+            <label class="check"><input id="waEnabled" type="checkbox" /><span data-i18n="wa.enabled">Aktifkan WhatsApp API</span></label>
+            <div class="columns">
+              <label class="field"><span data-i18n="wa.port">Port bridge (localhost)</span><input id="waPort" type="number" min="1024" max="65535" /></label>
+              <label class="field"><span data-i18n="wa.country">Kode negara (tanpa +)</span><input id="waCountry" type="text" dir="ltr" maxlength="4" /></label>
+            </div>
+            <div class="actions"><button class="button primary" data-i18n="common.save">Simpan</button></div>
+          </form>
+        </div>
+      </div>
+      <p class="error" id="waError" hidden></p>
     </dialog>
 
     <dialog id="profileDialog">
@@ -319,6 +462,29 @@
       <p class="muted"><span data-i18n="about.chatsIn">Chat tersimpan di:</span><br /><span id="aboutChatsFolder" dir="ltr"></span></p>
     </dialog>
 
+    <div id="callOverlay" hidden>
+      <canvas id="callCanvas"></canvas>
+      <div id="callTop">
+        <select id="callAvatar" title="Avatar" data-i18n-title="call.avatar"></select>
+        <button id="callFolder" class="icon-button" title="Tambah avatar .vrm sendiri" data-i18n-title="call.folder">
+          <svg><use href="#i-folder" /></svg>
+        </button>
+        <button id="callClose" class="icon-button" title="Tutup" data-i18n-title="call.end">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div id="callLoading" hidden></div>
+      <div id="callBottom">
+        <div id="callState"></div>
+        <div id="callCaption" dir="auto"></div>
+        <div id="callControls">
+          <button id="callMute" class="call-btn" title="Matikan mikrofon" data-i18n-title="call.mute"><svg><use href="#i-mic" /></svg></button>
+          <button id="callSkip" class="call-btn" title="Sela" data-i18n-title="call.interrupt"><svg><use href="#i-stop" /></svg></button>
+          <button id="callEnd" class="call-btn hangup" title="Akhiri panggilan" data-i18n-title="call.end"><svg><use href="#i-phone" /></svg></button>
+        </div>
+      </div>
+    </div>
+
     <div id="imageViewer" hidden><img id="imageViewerImage" alt="" /></div>
     <div id="toasts" popover="manual"></div>
 
@@ -326,5 +492,7 @@
     <script src="vendor/purify.min.js"></script>
     <script src="vendor/highlight.min.js"></script>
     <script src="app.js"></script>
+    <script src="whatsapp.js"></script>
+    <script src="voicecall.js"></script>
   </body>
 </html>

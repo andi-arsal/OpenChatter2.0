@@ -927,10 +927,24 @@ async function installSpeech() {
   if (result) state.settings.speech = result;
 }
 
+function renderTtsProvider() {
+  const online = $("setTtsProvider").value === "online";
+  $("ttsOnlineBox").hidden = !online;
+  $("ttsLocalBox").hidden = online;
+}
+
 function renderSpeechSettings(speech) {
+  $("setTtsProvider").value = speech.provider;
+  $("setTtsUrl").value = speech.online.url;
+  $("setTtsKey").value = "";
+  $("setTtsKey").placeholder = speech.online.hasKey ? "••••••••" : "";
+  $("setTtsKeyClear").checked = false;
+  $("setTtsModel").value = speech.online.model;
+  $("setTtsVoice").value = speech.online.voice;
+  renderTtsProvider();
   $("speechState").textContent = t(!speech.supported ? "tts.unsupportedSystem"
-    : speech.installed ? "tts.installed" : "tts.notInstalled");
-  $("speechInstallButton").hidden = speech.installed || !speech.supported;
+    : speech.localInstalled ? "tts.installed" : "tts.notInstalled");
+  $("speechInstallButton").hidden = speech.localInstalled || !speech.supported;
   const voices = speech.voices.map((voice) => {
     const option = create("option", "", t("tts.voiceName", voice));
     option.value = voice;
@@ -1103,6 +1117,12 @@ async function saveSettings(event) {
     speechVoice: Number($("setSpeechVoice").value),
     speechSpeed: Number($("setSpeechSpeed").value),
     speechAutoRead: $("setSpeechAutoRead").checked,
+    ttsProvider: $("setTtsProvider").value,
+    ttsUrl: $("setTtsUrl").value,
+    ttsKey: $("setTtsKey").value,
+    ttsKeyClear: $("setTtsKeyClear").checked,
+    ttsModel: $("setTtsModel").value,
+    ttsVoice: $("setTtsVoice").value,
     sttModel: $("setSttModel").value,
     sttLanguage: $("setSttLanguage").value,
     sttDevice: $("setSttDevice").value,
@@ -1214,6 +1234,7 @@ function wire() {
 
   $("settingsForm").addEventListener("submit", saveSettings);
   $("speechInstallButton").addEventListener("click", installSpeech);
+  $("setTtsProvider").addEventListener("change", renderTtsProvider);
   $("sttInstallButton").addEventListener("click", () => installStt($("setSttModel").value));
   $("setSttModel").addEventListener("change", () => {
     const stt = state.settings.stt;

@@ -1,0 +1,8 @@
+Avatar VRM contoh dari VRoid Studio (pixiv Inc.), dibagikan ulang lewat OpenGameArt:
+https://opengameart.org/content/vroid-studio-cc0-models
+
+Syarat pemakaian (tertulis di metadata tiap file VRM): dipakai siapa saja, penggunaan komersial
+diizinkan, modifikasi dan distribusi ulang diizinkan, kredit tidak wajib.
+https://vroid.pixiv.help/hc/en-us/articles/4402614652569
+
+Anda juga bisa menaruh file .vrm milik sendiri di folder avatar aplikasi (Pengaturan > Panggilan suara).

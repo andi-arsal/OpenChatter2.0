@@ -262,3 +262,29 @@ https://www.mozilla.org/MPL/2.0/
 The Next-gen Kaldi development team.
 https://github.com/k2-fsa/sherpa-onnx
 https://www.apache.org/licenses/LICENSE-2.0
+
+WhatsApp bridge (whatsapp\whatsapp-bridge.exe, disertakan bila dibuild)
+===========================================================================
+Berasal dari whatsapp-mcp (c) Luke Harries, MIT License:
+https://github.com/lharries/whatsapp-mcp (teks lisensi: whatsapp-mcp/LICENSE)
+Menautkan pustaka berikut, masing-masing dengan lisensinya:
+  whatsmeow (go.mau.fi)              https://github.com/tulir/whatsmeow   MPL-2.0
+  libsignal (go.mau.fi)              https://github.com/tulir/libsignal-protocol-go  GPL-3.0
+  go.mau.fi/util                     https://github.com/mautrix/go-util   MPL-2.0
+  mattn/go-sqlite3                   https://github.com/mattn/go-sqlite3  MIT
+  skip2/go-qrcode                    https://github.com/skip2/go-qrcode   MIT
+  mdp/qrterminal                     https://github.com/mdp/qrterminal    MIT
+  google.golang.org/protobuf         https://go.googlesource.com/protobuf BSD-3-Clause
+
+Karena menautkan libsignal (GPL-3.0), whatsapp-bridge.exe secara utuh didistribusikan menurut GPL-3.0
+(https://www.gnu.org/licenses/gpl-3.0.html). Kode sumbernya ada di folder whatsapp-mcp/whatsapp-bridge pada
+repositori Open Chatter. Bridge berjalan sebagai program terpisah dari Open Chatter (MIT).
+
+--------------------------------------------------------------------------------
+Panggilan suara dengan avatar 3D (Web/vendor/avatar3d.js)
+--------------------------------------------------------------------------------
+- three.js (MIT) - https://threejs.org
+- @pixiv/three-vrm (MIT) - https://github.com/pixiv/three-vrm
+- Avatar VRM contoh (folder Avatars): sampel VRoid Studio oleh pixiv Inc. (VRoid Project), lewat
+  https://opengameart.org/content/vroid-studio-cc0-models . Penggunaan, termasuk komersial,
+  modifikasi, dan distribusi ulang, diizinkan tanpa kewajiban kredit (lihat metadata tiap file .vrm).

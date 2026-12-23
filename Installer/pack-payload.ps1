@@ -21,6 +21,11 @@ foreach ($optional in 'LICENSE.txt', 'THIRD-PARTY-NOTICES.txt') {
   if (Test-Path "$root\$optional") { $files[$optional] = "$root\$optional" }
 }
 
+# Bridge WhatsApp ikut dipasang bila sudah dibuild (lihat README, bagian WhatsApp API).
+$bridge = "$root\whatsapp-mcp\whatsapp-bridge\whatsapp-bridge.exe"
+if (Test-Path $bridge) { $files['whatsapp/whatsapp-bridge.exe'] = $bridge }
+else { Write-Warning "whatsapp-bridge.exe belum dibuild: fitur WhatsApp API tidak ikut dalam installer." }
+
 # File suara (disiapkan prepare-voice.ps1) dipasang di subfolder voice di sebelah aplikasi.
 $voiceFiles = [ordered]@{}
 if (-not $WithoutVoice) {
@@ -30,6 +35,14 @@ if (-not $WithoutVoice) {
     $name = 'voice/' + $f.FullName.Substring($voice.Length + 1).Replace([string][char]92, '/')
     # Teks lisensi masuk blok pertama karena dibaca saat wizard dibuka.
     if ($name -match '^voice/[^/]+\.txt$') { $files[$name] = $f.FullName } else { $voiceFiles[$name] = $f.FullName }
+  }
+}
+
+# Avatar 3D bawaan untuk panggilan suara (folder avatars di samping aplikasi).
+$avatarFiles = [ordered]@{}
+if (Test-Path "$root\Avatars") {
+  foreach ($f in Get-ChildItem "$root\Avatars" -File | Where-Object { $_.Extension -in '.vrm', '.txt' } | Sort-Object Name) {
+    $avatarFiles['avatars/' + $f.Name] = $f.FullName
   }
 }
 
@@ -61,5 +74,11 @@ if ($voiceFiles.Count -gt 0) {
   $arc = $tLla.GetMethod('Open').Invoke($null, @($pkg, $null))
   # Model int8 hampir tidak bisa dipadatkan lagi: tingkat ringan tanpa blok solid agar pemasangan cepat.
   $arc.Add((New-ItemList $voiceFiles), 1, $ctx)
+  $arc.Dispose()
+}
+if ($avatarFiles.Count -gt 0) {
+  # VRM sudah terkompresi (tekstur PNG): tingkat ringan agar pemasangan cepat.
+  $arc = $tLla.GetMethod('Open').Invoke($null, @($pkg, $null))
+  $arc.Add((New-ItemList $avatarFiles), 1, $ctx)
   $arc.Dispose()
 }

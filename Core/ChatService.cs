@@ -385,7 +385,7 @@ namespace OpenChatter2._0.Core
         /// Sebagian model tetap menulis blok &lt;think&gt; di awal jawaban. Buang blok itu;
         /// selama belum jelas atau belum tertutup, kembalikan string kosong.
         /// </summary>
-        private static string StripThinkBlock(string text)
+        internal static string StripThinkBlock(string text)
         {
             const string open = "<think>", close = "</think>";
             string head = text.TrimStart();
@@ -489,6 +489,14 @@ namespace OpenChatter2._0.Core
             return engine.ContextSize > 0 ? engine.ContextSize : settings().ContextSize;
         }
 
+        /// <summary>Saat true, jawaban diminta singkat dan lisan karena akan dibacakan avatar dalam panggilan suara.</summary>
+        public volatile bool VoiceCall;
+
+        private const string VoiceCallInstruction =
+            "You are in a live voice call: your reply will be spoken aloud by an animated anime avatar. " +
+            "Talk like a friendly person on the phone: natural, warm, 1 to 3 short sentences unless the user asks for detail. " +
+            "Use plain spoken text only: no markdown, no lists, no code blocks, no emojis, no asterisks, no URLs read out.";
+
         private JArray BuildMessages(List<ChatMessage> history, string replaceLast, string extraSystem)
         {
             string system = "You are Open Chatter, a local AI assistant. " +
@@ -501,6 +509,8 @@ namespace OpenChatter2._0.Core
                 system += "\n\n" + custom.Trim();
             if (extraSystem != null)
                 system += "\n\n" + extraSystem;
+            if (VoiceCall)
+                system += "\n\n" + VoiceCallInstruction;
 
             // Perkiraan kasar 3 karakter per token; sisakan ruang untuk jawaban.
             int budget = Math.Max(1500, (ContextSize() - MaxTokens(settings()) - 400) * 3) - system.Length;

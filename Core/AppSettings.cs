@@ -75,6 +75,41 @@ namespace OpenChatter2._0.Core
         }
     }
 
+    /// <summary>Cara asisten bertindak untuk jenis pesan tertentu.</summary>
+    public class WhatsAppRule
+    {
+        public string Name { get; set; } = "";
+        /// <summary>Dipisah koma; cocok sebagai kata utuh, tanpa membedakan huruf besar.</summary>
+        public string Keywords { get; set; } = "";
+        /// <summary>Uraian kapan aturan dipakai; dinilai oleh AI bila tidak ada kata kunci yang cocok.</summary>
+        public string When { get; set; } = "";
+        public string Instructions { get; set; } = "";
+        /// <summary>Path file model; kosong = model WhatsApp umum.</summary>
+        public string Model { get; set; } = "";
+    }
+
+    /// <summary>WhatsApp API (whatsapp-bridge lokal) dan asisten balas otomatis.</summary>
+    public class WhatsAppSettings
+    {
+        public bool Enabled { get; set; }
+        public int Port { get; set; } = 8091;
+        public string CountryCode { get; set; } = "62";
+        /// <summary>Asisten membalas obrolan pribadi yang masuk. Mati kecuali dinyalakan pengguna.</summary>
+        public bool Assistant { get; set; }
+        public string Instructions { get; set; } = "";
+        /// <summary>Model untuk balasan WhatsApp; kosong = model yang sedang dipakai aplikasi.</summary>
+        public string Model { get; set; } = "";
+        /// <summary>Diperiksa berurutan; aturan pertama yang cocok dipakai.</summary>
+        public List<WhatsAppRule> Rules { get; set; } = new List<WhatsAppRule>();
+        /// <summary>True = hanya membalas nomor di AllowList.</summary>
+        public bool OnlyAllowed { get; set; }
+        public string AllowList { get; set; } = "";
+        public string IgnoreList { get; set; } = "";
+        /// <summary>Asisten diam di obrolan itu selama ini setelah pemilik membalas sendiri.</summary>
+        public int PauseMinutes { get; set; } = 30;
+        public int MaxPerHour { get; set; } = 15;
+    }
+
     public class AppSettings
     {
         /// <summary>Kode bahasa antarmuka, lihat L.All.</summary>
@@ -82,6 +117,13 @@ namespace OpenChatter2._0.Core
         public int SpeechVoice { get; set; } = 0;
         public double SpeechSpeed { get; set; } = 1.0;
         public bool SpeechAutoRead { get; set; } = false;
+        /// <summary>"local" = Supertonic di komputer ini; "online" = endpoint kompatibel OpenAI.</summary>
+        public string TtsProvider { get; set; } = "local";
+        public string TtsUrl { get; set; } = "";
+        public string TtsKey { get; set; } = "";
+        public string TtsModel { get; set; } = "";
+        /// <summary>Satu nama suara, atau peta per bahasa seperti "ja=jf_alpha, *=af_bella".</summary>
+        public string TtsVoice { get; set; } = "";
         public string SttModel { get; set; } = "small";
         /// <summary>"ui" = bahasa antarmuka, "auto" = deteksi otomatis, atau kode bahasa (lihat L.All).</summary>
         public string SttLanguage { get; set; } = "ui";
@@ -89,6 +131,7 @@ namespace OpenChatter2._0.Core
         public bool SttAutoSend { get; set; } = false;
         public WebSearchMode SearchMode { get; set; } = WebSearchMode.Auto;
         public bool AgentMode { get; set; } = false;
+        public WhatsAppSettings WhatsApp { get; set; } = new WhatsAppSettings();
         /// <summary>Folder kerja agent; kosong = AgentTools.DefaultWorkspace.</summary>
         public string AgentFolder { get; set; } = "";
         public string ModelsFolder { get; set; } = "";

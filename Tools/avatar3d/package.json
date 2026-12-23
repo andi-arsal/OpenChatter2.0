@@ -1,0 +1,15 @@
+{
+  "name": "avatar3d-bundle",
+  "private": true,
+  "description": "Membundel three.js + three-vrm menjadi Web/vendor/avatar3d.js. Jalankan: npm install && npm run build",
+  "scripts": {
+    "build": "esbuild avatar.src.js --bundle --minify --format=iife --legal-comments=none --outfile=../../Web/vendor/avatar3d.js"
+  },
+  "dependencies": {
+    "@pixiv/three-vrm": "3.3.3",
+    "three": "0.160.0"
+  },
+  "devDependencies": {
+    "esbuild": "^0.24.0"
+  }
+}

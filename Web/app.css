@@ -296,3 +296,72 @@ dialog h3 { font-size: 15px; color: var(--accent); margin-top: 6px; }
 .badge { display: inline-block; margin-inline-start: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 400; background: var(--accent); color: #000; vertical-align: middle; }
 #profileForm .actions { flex-wrap: wrap; }
 #pfReset { margin-inline-end: auto; }
+
+/* ---------- WhatsApp API ---------- */
+.grow { flex: 1; }
+[data-wa-panel] > * + *, .wa-form > * + * { margin-top: 10px; }
+#waLog > * + * { margin-top: 8px; }
+.field input[type=number] { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+#waRules > * + * { margin-top: 10px; }
+.wa-rule { background: var(--surface); border-radius: 12px; padding: 12px; display: flex; flex-direction: column; gap: 8px; }
+.wa-rule input, .wa-rule select, .wa-rule textarea { background: var(--bg); }
+.wa-form textarea { background: var(--surface); border: 1px solid var(--line); border-radius: 8px; padding: 7px 10px; }
+.wa-rule textarea { background: var(--bg); }
+.wa-pair { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 30px; padding: 6px 0; }
+.wa-qr { position: relative; width: 250px; height: 250px; background: #fff; border-radius: 14px; display: grid; place-items: center; color: #555; }
+.wa-qr > img:first-child { position: absolute; inset: 12px; width: 226px; height: 226px; image-rendering: pixelated; }
+.wa-qr-logo { position: absolute; width: 54px; height: 54px; padding: 5px; background: #fff; border-radius: 12px; object-fit: contain; }
+.wa-qr span { position: absolute; bottom: 36px; font-size: 13px; }
+.wa-steps { max-width: 330px; }
+.wa-steps strong { font-size: 17px; }
+.wa-steps ol { padding-inline-start: 20px; margin: 10px 0; }
+.wa-steps li { margin: 6px 0; }
+.wa-link { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 16px 0 4px; }
+.wa-logo { width: 96px; height: 96px; object-fit: contain; }
+.wa-phone { width: 76px; height: 120px; object-fit: contain; filter: invert(.85); }
+.wa-line { width: 180px; position: relative; border-top: 4px dashed var(--line); }
+.wa-line span { display: none; position: absolute; top: -8px; width: 12px; height: 12px; border-radius: 50%; background: #25d366; }
+.wa-link.off .wa-logo { filter: grayscale(1); opacity: .5; }
+.wa-link.linking .wa-line { border-top-color: var(--warning); }
+.wa-link.linking .wa-line span { display: block; background: var(--warning); animation: wa-flow 1.6s linear infinite; }
+.wa-link.connected .wa-line { border-top: 4px solid #25d366; }
+.wa-link.connected .wa-line span { display: block; animation: wa-flow 1.6s linear infinite; }
+.wa-state { text-align: center; font-weight: 600; color: var(--muted); }
+.wa-state.ok { color: #4ade80; }
+.wa-state.pending { color: var(--warning); }
+.wa-badge { font-size: 12px; padding: 1px 9px; border-radius: 999px; white-space: nowrap; }
+.wa-badge.ok { background: #14532d; color: #bbf7d0; }
+.wa-badge.bad { background: #7f1d1d; color: #fecaca; }
+.card small.wa-fail { color: var(--danger); }
+@keyframes wa-flow { from { left: 0; } to { left: calc(100% - 12px); } }
+
+/* ---------- panggilan suara dengan avatar 3D ---------- */
+.call-start { margin-inline-start: auto; }
+.call-start + .status { margin-inline-start: 6px; }
+#callOverlay { position: fixed; inset: 0; z-index: 40; display: grid; overflow: hidden; animation: fade .25s ease;
+  background: radial-gradient(ellipse at 50% 35%, #1d4f58 0%, #12262d 45%, #0b1014 100%); }
+#callCanvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: pointer; }
+#callTop { position: absolute; top: 14px; inset-inline: 14px; display: flex; align-items: center; gap: 8px; justify-content: flex-end; }
+#callTop select { background: rgba(0,0,0,.35); border: 1px solid var(--line); color: var(--text); border-radius: 8px; padding: 6px 10px; max-width: 220px; }
+#callTop .icon-button { background: rgba(0,0,0,.35); }
+#callLoading { position: absolute; inset: 0; display: grid; place-items: center; color: var(--muted); pointer-events: none; }
+#callBottom { position: absolute; inset-inline: 0; bottom: 0; padding: 0 20px 26px; display: flex; flex-direction: column; align-items: center; gap: 10px;
+  background: linear-gradient(to top, rgba(8,12,15,.85), rgba(8,12,15,0)); pointer-events: none; }
+#callBottom > * { pointer-events: auto; }
+#callState { font-size: 13px; letter-spacing: .04em; color: var(--accent); text-transform: uppercase; }
+#callCaption { max-width: min(720px, 92vw); min-height: 3.2em; max-height: 6.4em; overflow: hidden; text-align: center; font-size: 17px; line-height: 1.6;
+  text-shadow: 0 1px 6px rgba(0,0,0,.8); user-select: text;
+  background: rgba(8,12,15,.62); border-radius: 14px; padding: 8px 16px; }
+#callCaption:empty { background: none; padding: 0; }
+#callCaption.me { color: var(--muted); font-style: italic; }
+#callControls { display: flex; gap: 18px; margin-top: 4px; }
+.call-btn { width: 56px; height: 56px; border-radius: 50%; display: grid; place-items: center; background: rgba(255,255,255,.12);
+  border: 1px solid rgba(255,255,255,.18); transition: background .15s, transform .15s, box-shadow .1s; }
+.call-btn:hover:enabled { background: rgba(255,255,255,.22); }
+.call-btn:active:enabled { transform: scale(.94); }
+.call-btn:disabled { opacity: .4; }
+.call-btn svg { width: 24px; height: 24px; }
+.call-btn.on { background: var(--danger); border-color: var(--danger); }
+.call-btn.hangup { background: #dc2626; border-color: #dc2626; }
+.call-btn.hangup svg { transform: rotate(135deg); }
+#callMute.listening { box-shadow: 0 0 0 calc(var(--level, 0) * 14px) rgba(0,170,173,.35); }
